@@ -1,0 +1,1422 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>무용함의 멜로디</title>
+<meta name="theme-color" content="#181814">
+<meta name="color-scheme" content="dark light">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="무용함의 멜로디">
+<meta name="description" content="스스로 그러함 · 자연 보컬 명상 악기">
+<style>
+/*
+  Look exploration (own-look.md):
+  1. 황토·먹빛 다실의 고요한 울림판 (Charcoal & warm ochre tea-room sound vessel — ceramic singing bowl resting in quiet darkness)
+  2. 이끼 낀 숲속 연못 수면 (Mossy green forest pond surface)
+  3. 새벽 창호지 문살 (Korean hanok lattice window at dawn)
+
+  Chosen: #1 — 황토·먹빛 다실의 고요한 울림판.
+  Ground: Deep quiet tea-room charcoal-olive (#181814) with subtle warm ochre/ivory accents (#D8BE8F, #F0EADF),
+  and light mode warm unbleached hanji-stone (#F2EFE8) with deep ink (#22211C) and warm clay-bronze (#8B6A3E).
+  Layout: A single serene breathing vessel at the top (the thing itself — tap the circle to begin/rest),
+  followed by sparse, spacious rows mirroring Taeyon-nim's handwritten notebook hierarchy:
+  시간 계층 (4계절 · 12개월 · 주차) → 칠요 결 (자연의 보컬) → 변수 (온도 · 습도 · 바람 · 날씨) → 악기 입력.
+*/
+
+:root {
+  --bg: #181814;
+  --surface: #22221C;
+  --surface-2: #2B2A23;
+  --line: rgba(240, 234, 223, 0.12);
+  --text: #F0EADF;
+  --muted: rgba(240, 234, 223, 0.62);
+  --accent: #D8BE8F;
+  --accent-soft: rgba(216, 190, 143, 0.16);
+  --accent-ink: #1C1914;
+  --ember: #C98258;
+  --shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #F3EFE7;
+    --surface: #EAE4D9;
+    --surface-2: #E2DBCE;
+    --line: rgba(34, 33, 28, 0.12);
+    --text: #22211C;
+    --muted: rgba(34, 33, 28, 0.62);
+    --accent: #7F6137;
+    --accent-soft: rgba(127, 97, 55, 0.13);
+    --accent-ink: #F9F6F0;
+    --ember: #A35B34;
+    --shadow: 0 20px 50px rgba(34, 33, 28, 0.10);
+  }
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+body {
+  min-height: 100vh;
+  padding: 20px 18px calc(36px + env(safe-area-inset-bottom));
+}
+
+.wrap {
+  max-width: 760px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+/* Header */
+.top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 6px;
+}
+
+.brand h1 {
+  font-family: "Hahmlet", serif;
+  font-weight: 500;
+  font-size: clamp(1.55rem, 5vw, 2.05rem);
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.brand p {
+  margin: 6px 0 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+  letter-spacing: -0.01em;
+}
+
+.tuning-pill {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color .2s, color .2s, background .2s;
+}
+.tuning-pill.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* Vessel (Hero Play Surface) */
+.vessel-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 0 8px;
+}
+
+.vessel-btn {
+  position: relative;
+  width: min(240px, 66vw);
+  height: min(240px, 66vw);
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: radial-gradient(circle at 50% 42%, var(--surface-2) 0%, var(--surface) 62%, transparent 100%);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform .22s ease, border-color .35s ease;
+  padding: 0;
+}
+.vessel-btn:active { transform: scale(0.97); }
+.vessel-btn.playing { border-color: var(--accent); }
+
+.ripple {
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  border: 1px solid var(--accent);
+  opacity: 0;
+  pointer-events: none;
+}
+.vessel-btn.playing .ripple.r1 { animation: breathe 6s ease-in-out infinite; }
+.vessel-btn.playing .ripple.r2 { animation: breathe 6s ease-in-out 2s infinite; }
+.vessel-btn.playing .ripple.r3 { animation: breathe 6s ease-in-out 4s infinite; }
+
+@keyframes breathe {
+  0% { transform: scale(1); opacity: 0.36; }
+  70% { transform: scale(1.26); opacity: 0.05; }
+  100% { transform: scale(1.32); opacity: 0; }
+}
+
+.vessel-state {
+  font-family: "Hahmlet", serif;
+  font-size: 1.25rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+.vessel-sub {
+  font-size: 0.84rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.vessel-time {
+  font-size: 0.8rem;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  min-height: 1.2em;
+}
+
+.now-meta {
+  text-align: center;
+  font-size: 0.86rem;
+  color: var(--muted);
+  max-width: 520px;
+}
+.now-meta strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.ghost-btn {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.86rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: transform .15s, border-color .2s, background .2s;
+}
+.ghost-btn:active { transform: scale(0.97); }
+.ghost-btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 500;
+}
+.ghost-btn:disabled { opacity: 0.45; cursor: default; }
+
+.glyph {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+.notice {
+  font-size: 0.84rem;
+  color: var(--ember);
+  text-align: center;
+  min-height: 1.2em;
+}
+
+/* Sections */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.sec-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sec-head h2 {
+  font-family: "Hahmlet", serif;
+  font-weight: 500;
+  font-size: 1.06rem;
+  margin: 0;
+}
+.sec-head span {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+/* Pill rows */
+.pill-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pill {
+  min-height: 44px;
+  padding: 0 15px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: border-color .2s, background .2s, color .2s, transform .14s;
+}
+.pill:active { transform: scale(0.97); }
+.pill.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+/* Day strip — 7 elements */
+.day-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+@media (max-width: 500px) {
+  .day-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.day-btn {
+  min-height: 58px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 4px;
+  transition: border-color .2s, background .2s, transform .14s;
+}
+.day-btn:active { transform: scale(0.96); }
+.day-btn .d-label { font-size: 0.95rem; font-weight: 500; }
+.day-btn .d-el { font-size: 0.72rem; color: var(--muted); }
+.day-btn.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.day-btn.selected .d-label,
+.day-btn.selected .d-el { color: var(--accent); }
+
+/* Time selects */
+.time-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.field label {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.field select {
+  min-height: 44px;
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.92rem;
+  padding: 0 10px;
+  appearance: none;
+  cursor: pointer;
+}
+
+/* Sliders */
+.sliders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 20px;
+}
+@media (max-width: 520px) {
+  .sliders { grid-template-columns: 1fr; }
+}
+.slider-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.slider-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.88rem;
+}
+.slider-top .s-val {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 30px;
+  background: transparent;
+  cursor: pointer;
+  margin: 0;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 2px;
+  background: var(--line);
+  border-radius: 2px;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  margin-top: -9px;
+  border: none;
+}
+
+/* Live recipe readout */
+.readout {
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 18px;
+  font-size: 0.86rem;
+}
+.ro-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ro-item span { font-size: 0.76rem; color: var(--muted); }
+.ro-item strong { font-weight: 500; font-variant-numeric: tabular-nums; }
+
+.foot-link {
+  display: flex;
+  justify-content: center;
+  padding-top: 8px;
+}
+.prompt-link {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 0.84rem;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>무용함의 멜로디</h1>
+      <p>스스로 그러함 · 자연의 소리가 노래하는 무보컬 명상 악기</p>
+    </div>
+    <button type="button" class="tuning-pill" id="tuningBtn">432 Hz</button>
+  </header>
+
+  <section class="vessel-wrap">
+    <button type="button" class="vessel-btn" id="playBtn" aria-label="재생 또는 멈춤">
+      <span class="ripple r1"></span>
+      <span class="ripple r2"></span>
+      <span class="ripple r3"></span>
+      <span class="vessel-state" id="vesselState">울리기</span>
+      <span class="vessel-sub" id="vesselSub">화(火) · 불씨와 겨울 바람</span>
+      <span class="vessel-time" id="vesselTime"></span>
+    </button>
+
+    <div class="now-meta" id="nowMeta"></div>
+
+    <div class="action-row">
+      <button type="button" class="ghost-btn primary" id="exportBtn">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-download"></use></svg>
+        <span id="exportLabel">3분 30초 WAV 저장</span>
+      </button>
+      <button type="button" class="ghost-btn" id="todayBtn">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-rotate-ccw"></use></svg>
+        <span>오늘 동지값</span>
+      </button>
+    </div>
+    <div class="notice" id="notice"></div>
+  </section>
+
+  <!-- 1. 시간 계층 -->
+  <section class="section">
+    <div class="sec-head">
+      <h2>시간의 결</h2>
+      <span id="seasonDesc">겨울 · 에올리안</span>
+    </div>
+    <div class="time-row">
+      <div class="field">
+        <label for="seasonSel">4계절</label>
+        <select id="seasonSel">
+          <option value="spring">봄 (Lydian)</option>
+          <option value="summer">여름 (Mixolydian)</option>
+          <option value="autumn">가을 (Dorian)</option>
+          <option value="winter">겨울 (Aeolian)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="monthSel">12개월</label>
+        <select id="monthSel"></select>
+      </div>
+      <div class="field">
+        <label for="weekSel">4~5주</label>
+        <select id="weekSel">
+          <option value="1">1주차 · 열림</option>
+          <option value="2">2주차 · 번짐</option>
+          <option value="3">3주차 · 머묾</option>
+          <option value="4">4주차 · 거둠</option>
+          <option value="5">5주차 · 비움</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 요일 결 (자연의 보컬) -->
+  <section class="section">
+    <div class="sec-head">
+      <h2>요일의 자연 보컬</h2>
+      <span id="dayVoiceDesc">끊김 없는 모닥불·불씨 타닥임</span>
+    </div>
+    <div class="day-grid" id="dayGrid"></div>
+  </section>
+
+  <!-- 3. 실시간 변수 (멜로디 변화) -->
+  <section class="section">
+    <div class="sec-head">
+      <h2>오늘의 공기 변수</h2>
+      <span>멜로디 · 여백 · 잔향 변화</span>
+    </div>
+    <div class="sliders">
+      <div class="slider-item">
+        <div class="slider-top"><label for="volRange">마스터 음량</label><span class="s-val" id="volVal">140%</span></div>
+        <input id="volRange" type="range" min="0" max="200" step="5" value="140">
+      </div>
+      <div class="slider-item">
+        <div class="slider-top"><label for="tempRange">온도</label><span class="s-val" id="tempVal">1℃</span></div>
+        <input id="tempRange" type="range" min="-10" max="35" step="1" value="1">
+      </div>
+      <div class="slider-item">
+        <div class="slider-top"><label for="humidRange">습도</label><span class="s-val" id="humidVal">71%</span></div>
+        <input id="humidRange" type="range" min="10" max="100" step="1" value="71">
+      </div>
+      <div class="slider-item">
+        <div class="slider-top"><label for="windRange">바람</label><span class="s-val" id="windVal">8 km/h</span></div>
+        <input id="windRange" type="range" min="0" max="30" step="1" value="8">
+      </div>
+      <div class="slider-item">
+        <div class="slider-top"><label for="durRange">저장 길이</label><span class="s-val" id="durVal">3분 30초</span></div>
+        <input id="durRange" type="range" min="180" max="300" step="30" value="210">
+      </div>
+    </div>
+    <div class="pill-grid" id="weatherGrid"></div>
+  </section>
+
+  <!-- 4. 악기 입력 슬롯 -->
+  <section class="section">
+    <div class="sec-head">
+      <h2>악기 입력</h2>
+      <span>복수 선택 가능 · 비우면 자연음 단독</span>
+    </div>
+    <div class="pill-grid" id="instGrid"></div>
+  </section>
+
+  <!-- 5. 현재 알고리즘 요약 -->
+  <section class="section">
+    <div class="sec-head">
+      <h2>계산된 소리 결</h2>
+      <span>실시간 매핑 결과</span>
+    </div>
+    <div class="readout" id="readout"></div>
+  </section>
+
+  <div class="foot-link">
+    <a class="prompt-link" href="prompt:무용함의 멜로디 미니앱에서 지금 설정한 조합을 매일 아침 6시 규칙에 반영해 주세요">이 조합을 아침 6시 규칙에 반영하기</a>
+  </div>
+</div>
+
+<script>
+(() => {
+  const DAYS = [
+    { id: 'sun', label: '일', el: '햇살', voice: '먼 새소리 + 햇살 공기감' },
+    { id: 'mon', label: '월', el: '달빛', voice: '밤바람 + 고요한 풀벌레' },
+    { id: 'tue', label: '화', el: '불', voice: '끊김 없는 모닥불·불씨 타닥임' },
+    { id: 'wed', label: '수', el: '물', voice: '시냇물·잔잔한 물의 흐름' },
+    { id: 'thu', label: '목', el: '나무', voice: '나뭇잎 흔들림과 가지 바람' },
+    { id: 'fri', label: '금', el: '공명', voice: '싱잉볼 잔향과 맑은 공간 공명' },
+    { id: 'sat', label: '토', el: '대지', voice: '깊은 산바람과 저역 대지 울림' }
+  ];
+
+  const SEASONS = {
+    spring: { name: '봄', mode: 'Lydian', intervals: [0, 2, 4, 6, 7, 9, 11], prog: [0, 1, 6, 4], baseSilence: 0.36, bright: 1.18 },
+    summer: { name: '여름', mode: 'Mixolydian', intervals: [0, 2, 4, 5, 7, 9, 10], prog: [0, 6, 3, 0], baseSilence: 0.32, bright: 1.08 },
+    autumn: { name: '가을', mode: 'Dorian', intervals: [0, 2, 3, 5, 7, 9, 10], prog: [0, 3, 6, 0], baseSilence: 0.42, bright: 0.94 },
+    winter: { name: '겨울', mode: 'Aeolian', intervals: [0, 2, 3, 5, 7, 8, 10], prog: [0, 5, 2, 6], baseSilence: 0.48, bright: 0.82 }
+  };
+
+  // Monthly root MIDI offsets (gentle seasonal drift)
+  const MONTH_ROOTS = {
+    1: 48, 2: 51, 3: 50, 4: 53, 5: 55, 6: 52,
+    7: 50, 8: 55, 9: 53, 10: 50, 11: 48, 12: 50 // Dec = D3 (Dongji depth)
+  };
+  const NOTE_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+
+  const WEATHERS = [
+    { id: 'clear', label: '맑음', lpf: 1.0 },
+    { id: 'partly', label: '구름', lpf: 0.85 },
+    { id: 'cloudy', label: '흐림', lpf: 0.72 },
+    { id: 'fog', label: '안개', lpf: 0.58 },
+    { id: 'rain', label: '비', lpf: 0.65 },
+    { id: 'snow', label: '눈', lpf: 0.50 }
+  ];
+
+  const INSTRUMENTS = [
+    { id: 'felt_piano', label: '펠트 피아노' },
+    { id: 'singing_bowl', label: '싱잉볼' },
+    { id: 'cello_drone', label: '저음 첼로 드론' },
+    { id: 'harp', label: '먼 하프' },
+    { id: 'flute', label: '대금 숨결' },
+    { id: 'pad', label: '얇은 공기 패드' }
+  ];
+
+  const WEEK_MOD = {
+    1: { density: 1.0, silenceAdj: 0.0, label: '열림' },
+    2: { density: 1.15, silenceAdj: -0.05, label: '번짐' },
+    3: { density: 0.78, silenceAdj: 0.06, label: '머묾' },
+    4: { density: 0.88, silenceAdj: 0.02, label: '거둠' },
+    5: { density: 0.62, silenceAdj: 0.12, label: '비움' }
+  };
+
+  // Pre-filled with today: 2026-12-22 Dongji Tuesday Fire, Jinhae-gu 1°C / 71% / 8 km/h / Clear
+  const DEFAULTS = {
+    season: 'winter',
+    month: '12',
+    week: '4',
+    day: 'tue',
+    temp: '1',
+    humid: '71',
+    wind: '8',
+    weather: 'clear',
+    tuning: '432',
+    duration: '210',
+    volume: '140',
+    inst_felt_piano: '1',
+    inst_singing_bowl: '0',
+    inst_cello_drone: '0',
+    inst_harp: '0',
+    inst_flute: '0',
+    inst_pad: '1'
+  };
+
+  function getVal(key) {
+    try {
+      const v = localStorage.getItem('mol_' + key);
+      return v === null ? DEFAULTS[key] : v;
+    } catch { return DEFAULTS[key]; }
+  }
+  function setVal(key, val) {
+    try { localStorage.setItem('mol_' + key, String(val)); } catch {}
+  }
+
+  function currentParams() {
+    const seasonKey = getVal('season');
+    const season = SEASONS[seasonKey] || SEASONS.winter;
+    const month = parseInt(getVal('month'), 10) || 12;
+    const week = parseInt(getVal('week'), 10) || 4;
+    const dayId = getVal('day');
+    const day = DAYS.find(d => d.id === dayId) || DAYS[2];
+    const temp = parseInt(getVal('temp'), 10);
+    const humid = parseInt(getVal('humid'), 10);
+    const wind = parseInt(getVal('wind'), 10);
+    const weatherId = getVal('weather');
+    const weather = WEATHERS.find(w => w.id === weatherId) || WEATHERS[0];
+    const tuning = parseInt(getVal('tuning'), 10) === 440 ? 440 : 432;
+    const duration = Math.max(180, Math.min(300, parseInt(getVal('duration'), 10) || 210));
+    const volumePct = Math.max(0, Math.min(200, parseInt(getVal('volume'), 10)));
+    const volume = Number.isFinite(volumePct) ? volumePct / 100 : 1.4;
+    const insts = INSTRUMENTS.filter(i => getVal('inst_' + i.id) === '1').map(i => i.id);
+
+    // Derived musical parameters
+    const rootMidi = MONTH_ROOTS[month] || 50;
+    const rootName = NOTE_NAMES[rootMidi % 12] + Math.floor(rootMidi / 12 - 1);
+    const bpm = Math.round(Math.max(36, Math.min(60, 39 + (temp + 10) * 0.40)));
+    const wMod = WEEK_MOD[week] || WEEK_MOD[4];
+    const silenceProb = Math.max(0.30, Math.min(0.82, season.baseSilence + wMod.silenceAdj + (temp <= 2 ? 0.05 : 0)));
+    const reverbSec = +(2.2 + (humid / 100) * 5.2).toFixed(1);
+    const baseCutoff = Math.round((700 + (humid < 45 ? 700 : 250) + wind * 28) * season.bright * weather.lpf);
+    const cutoffHz = Math.max(420, Math.min(2800, baseCutoff));
+
+    return {
+      seasonKey, season, month, week, wMod, day, temp, humid, wind,
+      weather, tuning, duration, volume, insts, rootMidi, rootName, bpm, silenceProb, reverbSec, cutoffHz
+    };
+  }
+
+  function midiToFreq(m, tuning) {
+    return tuning * Math.pow(2, (m - 69) / 12);
+  }
+
+  function fmtDur(sec) {
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return s === 0 ? `${m}분` : `${m}분 ${s}초`;
+  }
+
+  function makeNoiseBuffer(ctx, durSec, mode) {
+    const len = Math.floor(ctx.sampleRate * durSec);
+    const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = buf.getChannelData(ch);
+      let lastOut = 0, b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        if (mode === 'brown') {
+          lastOut = (lastOut + 0.02 * white) / 1.02;
+          data[i] = lastOut * 3.0;
+        } else if (mode === 'pink') {
+          b0 = 0.997 * b0 + white * 0.029;
+          b1 = 0.985 * b1 + white * 0.032;
+          b2 = 0.950 * b2 + white * 0.048;
+          data[i] = (b0 + b1 + b2 + white * 0.02) * 2.2;
+        } else {
+          data[i] = white;
+        }
+      }
+    }
+    return buf;
+  }
+
+  function makeImpulse(ctx, seconds, decay) {
+    const len = Math.max(1, Math.floor(ctx.sampleRate * seconds));
+    const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      for (let i = 0; i < len; i++) {
+        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+      }
+    }
+    return buf;
+  }
+
+  // Deterministic seeded PRNG for consistent daily song character
+  function mulberry32(a) {
+    return function() {
+      let t = a += 0x6D2B79F5;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function buildSoundscape(ctx, dest, p, durationSec, rng) {
+    const now = ctx.currentTime + 0.05;
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -3.0;
+    limiter.knee.value = 12;
+    limiter.ratio.value = 4;
+    limiter.attack.value = 0.02;
+    limiter.release.value = 0.25;
+    limiter.connect(dest);
+
+    const master = ctx.createGain();
+    const targetGain = Math.max(0.0001, p.volume);
+    master.gain.setValueAtTime(0.0001, now);
+    master.gain.linearRampToValueAtTime(targetGain, now + 2.5);
+    if (durationSec > 0) {
+      master.gain.setValueAtTime(targetGain, Math.max(now + 2.6, now + durationSec - 5.5));
+      master.gain.linearRampToValueAtTime(0.0001, now + durationSec);
+    }
+    master.connect(limiter);
+
+    const convolver = ctx.createConvolver();
+    convolver.buffer = makeImpulse(ctx, Math.min(7.5, p.reverbSec + 0.8), 2.1);
+    const wet = ctx.createGain();
+    wet.gain.value = 0.30 + (p.humid / 100) * 0.38;
+    const wetShelf = ctx.createBiquadFilter();
+    wetShelf.type = 'lowpass';
+    wetShelf.frequency.value = Math.min(4800, p.cutoffHz * 2.2);
+    convolver.connect(wetShelf);
+    wetShelf.connect(wet);
+    wet.connect(master);
+
+    const dryBus = ctx.createGain();
+    dryBus.gain.value = 0.86;
+    dryBus.connect(master);
+    dryBus.connect(convolver);
+
+    const cleanup = [];
+    const register = (node) => { cleanup.push(node); return node; };
+    const makePanner = (panVal) => {
+      if (ctx.createStereoPanner) {
+        const pn = ctx.createStereoPanner();
+        pn.pan.value = Math.max(-1, Math.min(1, panVal));
+        pn.connect(dryBus);
+        return pn;
+      }
+      return dryBus;
+    };
+
+    const chordCycleSec = Math.max(14, (60 / p.bpm) * 12); // ~16-20s slow breathing chords
+    function getChordDegree(t) {
+      const elapsed = Math.max(0, t - now);
+      const idx = Math.floor(elapsed / chordCycleSec) % p.season.prog.length;
+      return p.season.prog[idx];
+    }
+    function chordNotesFor(deg) {
+      const ivs = p.season.intervals;
+      const n = ivs.length;
+      const r = ivs[deg % n];
+      const t3 = ivs[(deg + 2) % n] + (deg + 2 >= n ? 12 : 0);
+      const f5 = ivs[(deg + 4) % n] + (deg + 4 >= n ? 12 : 0);
+      const s7 = ivs[(deg + 6) % n] + (deg + 6 >= n ? 12 : 0);
+      return [r, t3, f5, s7];
+    }
+
+    // Continuous organic wind / air bed with dual slow gust LFOs
+    const windNoise = register(ctx.createBufferSource());
+    windNoise.buffer = makeNoiseBuffer(ctx, 12, 'pink');
+    windNoise.loop = true;
+    const windFilter = ctx.createBiquadFilter();
+    windFilter.type = 'bandpass';
+    windFilter.frequency.value = 260 + p.wind * 18;
+    windFilter.Q.value = 0.65;
+    const windLfo = register(ctx.createOscillator());
+    windLfo.frequency.value = 0.042 + p.wind * 0.005;
+    const windLfoGain = ctx.createGain();
+    windLfoGain.gain.value = 140 + p.wind * 14;
+    windLfo.connect(windLfoGain);
+    windLfoGain.connect(windFilter.frequency);
+    const windGain = ctx.createGain();
+    const baseWindLevel = p.day.id === 'sat' ? 0.24 : (p.day.id === 'thu' ? 0.22 : 0.16);
+    windGain.gain.value = baseWindLevel + (p.wind / 30) * 0.20;
+    const windSwell = register(ctx.createOscillator());
+    windSwell.frequency.value = 0.031;
+    const windSwellGain = ctx.createGain();
+    windSwellGain.gain.value = baseWindLevel * 0.42;
+    windSwell.connect(windSwellGain);
+    windSwellGain.connect(windGain.gain);
+    windNoise.connect(windFilter);
+    windFilter.connect(windGain);
+    windGain.connect(dryBus);
+    windNoise.start(now);
+    windLfo.start(now);
+    windSwell.start(now);
+
+    // Rain / snow weather layer
+    if (p.weather.id === 'rain' || p.weather.id === 'snow') {
+      const wSrc = register(ctx.createBufferSource());
+      wSrc.buffer = makeNoiseBuffer(ctx, 10, p.weather.id === 'rain' ? 'pink' : 'brown');
+      wSrc.loop = true;
+      const wf = ctx.createBiquadFilter();
+      wf.type = 'lowpass';
+      wf.frequency.value = p.weather.id === 'rain' ? 2800 : 820;
+      const wg = ctx.createGain();
+      wg.gain.value = p.weather.id === 'rain' ? 0.22 : 0.16;
+      wSrc.connect(wf);
+      wf.connect(wg);
+      wg.connect(dryBus);
+      wSrc.start(now);
+    }
+
+    // Day-specific nature vocal layer (with gentle stereo breathing)
+    if (p.day.id === 'tue') {
+      const rumble = register(ctx.createBufferSource());
+      rumble.buffer = makeNoiseBuffer(ctx, 10, 'brown');
+      rumble.loop = true;
+      const rf = ctx.createBiquadFilter();
+      rf.type = 'bandpass';
+      rf.frequency.value = 285;
+      rf.Q.value = 0.55;
+      const rg = ctx.createGain();
+      rg.gain.value = 0.36;
+      const emberLfo = register(ctx.createOscillator());
+      emberLfo.frequency.value = 0.11;
+      const elg = ctx.createGain();
+      elg.gain.value = 0.08;
+      emberLfo.connect(elg); elg.connect(rg.gain);
+      rumble.connect(rf); rf.connect(rg); rg.connect(dryBus);
+      rumble.start(now); emberLfo.start(now);
+    }
+    if (p.day.id === 'wed') {
+      [-0.45, 0.45].forEach((pan, i) => {
+        const water = register(ctx.createBufferSource());
+        water.buffer = makeNoiseBuffer(ctx, 11, 'pink');
+        water.loop = true;
+        const wf = ctx.createBiquadFilter();
+        wf.type = 'bandpass';
+        wf.frequency.value = i === 0 ? 540 : 780;
+        wf.Q.value = 0.65;
+        const lfo = register(ctx.createOscillator());
+        lfo.frequency.value = i === 0 ? 0.19 : 0.27;
+        const lg = ctx.createGain(); lg.gain.value = 240;
+        lfo.connect(lg); lg.connect(wf.frequency);
+        const wg = ctx.createGain(); wg.gain.value = 0.11;
+        water.connect(wf); wf.connect(wg); wg.connect(makePanner(pan));
+        water.start(now); lfo.start(now);
+      });
+    }
+    if (p.day.id === 'sat') {
+      const earth = register(ctx.createOscillator());
+      earth.type = 'sine';
+      earth.frequency.value = midiToFreq(p.rootMidi - 12, p.tuning);
+      const eg = ctx.createGain(); eg.gain.value = 0.14;
+      earth.connect(eg); eg.connect(dryBus);
+      earth.start(now);
+    }
+
+    // Evolving harmonic pad / cello chord voices (no longer frozen on one note!)
+    function triggerChordPad(t, deg, dur) {
+      const hasCello = p.insts.includes('cello_drone');
+      const hasPad = p.insts.includes('pad');
+      if (!hasCello && !hasPad) return;
+      const chord = chordNotesFor(deg);
+      const notes = hasCello ? [chord[0] - 12, chord[2] - 12] : [chord[0], chord[1], chord[2], chord[3]];
+      notes.forEach((semi, idx) => {
+        const freq = midiToFreq(p.rootMidi + semi + (hasPad && idx === 0 ? -12 : 0), p.tuning);
+        [-0.0022, 0.0022].forEach((det, dIdx) => {
+          const osc = ctx.createOscillator();
+          osc.type = hasCello && idx < 2 ? 'sawtooth' : 'triangle';
+          osc.frequency.value = freq * (1 + det);
+          const f = ctx.createBiquadFilter();
+          f.type = 'lowpass';
+          f.frequency.setValueAtTime(Math.min(p.cutoffHz, 520), t);
+          f.frequency.linearRampToValueAtTime(Math.min(p.cutoffHz, hasCello ? 680 : 1280), t + dur * 0.45);
+          f.frequency.linearRampToValueAtTime(Math.min(p.cutoffHz, 480), t + dur);
+          const g = ctx.createGain();
+          const peak = (hasCello ? 0.032 : 0.026) / notes.length;
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(peak, t + Math.min(4.2, dur * 0.30));
+          g.gain.setValueAtTime(peak * 0.9, t + Math.max(4.5, dur * 0.68));
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 2.8);
+          osc.connect(f); f.connect(g); g.connect(makePanner((idx % 2 === 0 ? -0.35 : 0.35) + (dIdx === 0 ? -0.15 : 0.15)));
+          osc.start(t); osc.stop(t + dur + 3.0);
+        });
+      });
+    }
+
+    // Helper: schedule a stereo organic ember pop / soft wood settle
+    function triggerCrackle(t, isDeep) {
+      const dur = isDeep ? (0.045 + rng() * 0.05) : (0.012 + rng() * 0.026);
+      const len = Math.floor(ctx.sampleRate * dur);
+      const b = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = b.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        d[i] = (rng() * 2 - 1) * Math.exp(-i / (len * (isDeep ? 0.32 : 0.16)));
+      }
+      const s = ctx.createBufferSource();
+      s.buffer = b;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = isDeep ? (420 + rng() * 480) : (1400 + rng() * 2800);
+      bp.Q.value = isDeep ? 1.1 : 1.7;
+      const g = ctx.createGain();
+      g.gain.value = (isDeep ? 0.22 : 0.12) + rng() * 0.16;
+      s.connect(bp); bp.connect(g); g.connect(makePanner((rng() * 2 - 1) * 0.65));
+      s.start(t);
+    }
+
+    // Helper: soft distant morning bird chirp (Sunday)
+    function triggerBird(t) {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      const base = 1850 + rng() * 1100;
+      osc.frequency.setValueAtTime(base, t);
+      osc.frequency.exponentialRampToValueAtTime(base * (1.12 + rng() * 0.12), t + 0.09);
+      osc.frequency.exponentialRampToValueAtTime(base * 0.94, t + 0.24);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.028, t + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+      const pan = makePanner((rng() * 2 - 1) * 0.7);
+      osc.connect(g); g.connect(pan);
+      osc.start(t); osc.stop(t + 0.32);
+    }
+
+    // Helper: richer 3-layer instrument voices with stereo field & velocity
+    function triggerNote(t, inst, midi, vel = 1.0) {
+      const freq = midiToFreq(midi, p.tuning);
+      const panPos = Math.max(-0.65, Math.min(0.65, (midi - p.rootMidi - 6) * 0.045 + (rng() - 0.5) * 0.18));
+      const out = makePanner(panPos);
+
+      if (inst === 'felt_piano') {
+        const o1 = ctx.createOscillator(); o1.type = 'triangle'; o1.frequency.value = freq;
+        const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = freq * 2.0015;
+        const o3 = ctx.createOscillator(); o3.type = 'sine'; o3.frequency.value = freq * 3.003;
+        const f = ctx.createBiquadFilter(); f.type = 'lowpass';
+        f.frequency.setValueAtTime(Math.min(p.cutoffHz * 1.45, 2200), t);
+        f.frequency.exponentialRampToValueAtTime(Math.max(360, p.cutoffHz * 0.65), t + 3.2);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.28 * vel, t + 0.028);
+        g.gain.exponentialRampToValueAtTime(0.08 * vel, t + 0.9);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 5.6);
+        const g2 = ctx.createGain(); g2.gain.value = 0.28;
+        const g3 = ctx.createGain(); g3.gain.value = 0.08;
+        o1.connect(f); o2.connect(g2); g2.connect(f); o3.connect(g3); g3.connect(f);
+        f.connect(g); g.connect(out);
+        o1.start(t); o2.start(t); o3.start(t);
+        o1.stop(t + 5.8); o2.stop(t + 5.8); o3.stop(t + 5.8);
+
+        // Soft wooden felt-hammer transient
+        const hLen = Math.floor(ctx.sampleRate * 0.032);
+        const hBuf = ctx.createBuffer(1, hLen, ctx.sampleRate);
+        const hd = hBuf.getChannelData(0);
+        for (let i = 0; i < hLen; i++) hd[i] = (rng() * 2 - 1) * Math.exp(-i / (hLen * 0.22));
+        const hs = ctx.createBufferSource(); hs.buffer = hBuf;
+        const hf = ctx.createBiquadFilter(); hf.type = 'lowpass'; hf.frequency.value = 620;
+        const hg = ctx.createGain(); hg.gain.value = 0.085 * vel;
+        hs.connect(hf); hf.connect(hg); hg.connect(out);
+        hs.start(t);
+      } else if (inst === 'singing_bowl') {
+        [1, 1.0032, 2.756, 5.404].forEach((part, idx) => {
+          const o = ctx.createOscillator(); o.type = 'sine';
+          o.frequency.value = freq * part;
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime([0.095, 0.085, 0.028, 0.011][idx] * vel, t + 0.42);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 9.4 - idx * 1.3);
+          o.connect(g); g.connect(out);
+          o.start(t); o.stop(t + 9.8);
+        });
+      } else if (inst === 'harp') {
+        const o1 = ctx.createOscillator(); o1.type = 'triangle'; o1.frequency.value = freq * 2;
+        const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = freq * 4.004;
+        const f = ctx.createBiquadFilter(); f.type = 'lowpass';
+        f.frequency.setValueAtTime(2800, t);
+        f.frequency.exponentialRampToValueAtTime(620, t + 2.4);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.11 * vel, t + 0.016);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 3.8);
+        const g2 = ctx.createGain(); g2.gain.value = 0.22;
+        o1.connect(f); o2.connect(g2); g2.connect(f); f.connect(g); g.connect(out);
+        o1.start(t); o2.start(t); o1.stop(t + 4.0); o2.stop(t + 4.0);
+      } else if (inst === 'flute') {
+        const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = freq * 2;
+        const vib = ctx.createOscillator(); vib.frequency.value = 4.1;
+        const vg = ctx.createGain(); vg.gain.value = freq * 0.008;
+        vib.connect(vg); vg.connect(o.frequency);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.082 * vel, t + 1.05);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 4.8);
+        o.connect(g); g.connect(convolver);
+        vib.start(t); o.start(t); vib.stop(t + 5.0); o.stop(t + 5.0);
+      }
+    }
+
+    const melodicInsts = p.insts.filter(i => i !== 'cello_drone' && i !== 'pad');
+    const beatSec = 60 / p.bpm;
+    const stepSec = beatSec * 2.2;
+    let lastChordIdx = -1;
+
+    function scheduleSpan(startTime, endTime) {
+      // Schedule evolving harmonic pads whenever a chord boundary enters this span
+      for (let t = Math.max(now, startTime); t < endTime; t += 1.0) {
+        const cIdx = Math.floor((t - now) / chordCycleSec);
+        if (cIdx > lastChordIdx) {
+          lastChordIdx = cIdx;
+          const chordStart = now + cIdx * chordCycleSec;
+          const deg = p.season.prog[cIdx % p.season.prog.length];
+          triggerChordPad(chordStart, deg, chordCycleSec);
+        }
+      }
+
+      // Organic stereo nature events
+      for (let t = startTime; t < endTime; t += 0.22) {
+        if (p.day.id === 'tue') {
+          if (rng() < 0.20) triggerCrackle(t + rng() * 0.20, false);
+          if (rng() < 0.045) triggerCrackle(t + rng() * 0.18, true);
+        }
+        if (p.day.id === 'sun' && rng() < 0.022) triggerBird(t + rng() * 0.18);
+        if (p.day.id === 'fri' && rng() < 0.018) {
+          const deg = getChordDegree(t);
+          const cn = chordNotesFor(deg);
+          triggerNote(t, 'singing_bowl', p.rootMidi + cn[Math.floor(rng() * cn.length)] + 12, 0.85);
+        }
+      }
+
+      // Breathing call-and-response melodic motifs (never flat random pings!)
+      if (melodicInsts.length > 0) {
+        let t = startTime;
+        while (t < endTime) {
+          if (rng() < p.silenceProb * 0.85) {
+            t += stepSec * (1.2 + rng() * 1.4); // Wu-wei silence breath
+            continue;
+          }
+          const deg = getChordDegree(t);
+          const cn = chordNotesFor(deg);
+          const inst = melodicInsts[Math.floor(rng() * melodicInsts.length)];
+          const phraseLen = rng() < 0.55 ? 2 : 3;
+          const baseOct = rng() < 0.58 ? 0 : 12;
+          const direction = rng() < 0.5 ? 1 : -1;
+          let noteIdx = Math.floor(rng() * cn.length);
+
+          // Gentle low anchor bass note on 40% of phrases
+          if (rng() < 0.42 && melodicInsts.includes('felt_piano')) {
+            triggerNote(t, 'felt_piano', p.rootMidi + cn[0] - 12, 0.62);
+          }
+
+          for (let k = 0; k < phraseLen; k++) {
+            const nt = t + k * (beatSec * (1.05 + rng() * 0.45));
+            if (nt >= endTime) break;
+            const iv = cn[(noteIdx + cn.length * 4) % cn.length];
+            const vel = k === 0 ? 0.92 : (0.68 + rng() * 0.24);
+            triggerNote(nt, inst, p.rootMidi + iv + baseOct + (k === phraseLen - 1 && direction > 0 ? 0 : 0), vel);
+            noteIdx += direction;
+          }
+
+          // Soft echo answer on 35% of phrases
+          if (rng() < 0.35 && t + phraseLen * beatSec + 1.8 < endTime) {
+            const echoIv = cn[(noteIdx + cn.length * 4) % cn.length];
+            triggerNote(t + phraseLen * beatSec * 1.25 + 1.2, inst, p.rootMidi + echoIv + 12, 0.48);
+          }
+
+          t += stepSec * (phraseLen + 1.1 + rng() * 1.2);
+        }
+      }
+    }
+
+    return {
+      scheduleSpan,
+      setVolume: (v) => {
+        try {
+          master.gain.setTargetAtTime(Math.max(0.0001, v), ctx.currentTime, 0.06);
+        } catch {}
+      },
+      stopAll: () => {
+        try {
+          master.gain.cancelScheduledValues(ctx.currentTime);
+          master.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.25);
+        } catch {}
+        setTimeout(() => {
+          cleanup.forEach(n => { try { n.stop(); } catch {} });
+          try { ctx.close(); } catch {}
+        }, 700);
+      }
+    };
+  }
+
+  // WAV Encoder
+  function encodeWav(audioBuffer) {
+    const numCh = audioBuffer.numberOfChannels;
+    const sr = audioBuffer.sampleRate;
+    const len = audioBuffer.length * numCh * 2;
+    const buf = new ArrayBuffer(44 + len);
+    const view = new DataView(buf);
+    const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+    writeStr(0, 'RIFF'); view.setUint32(4, 36 + len, true); writeStr(8, 'WAVE');
+    writeStr(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+    view.setUint16(22, numCh, true); view.setUint32(24, sr, true);
+    view.setUint32(28, sr * numCh * 2, true); view.setUint16(32, numCh * 2, true);
+    view.setUint16(34, 16, true); writeStr(36, 'data'); view.setUint32(40, len, true);
+    const chs = []; for (let c = 0; c < numCh; c++) chs.push(audioBuffer.getChannelData(c));
+    let off = 44;
+    for (let i = 0; i < audioBuffer.length; i++) {
+      for (let c = 0; c < numCh; c++) {
+        const s = Math.max(-1, Math.min(1, chs[c][i]));
+        view.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+        off += 2;
+      }
+    }
+    return new Blob([view], { type: 'audio/wav' });
+  }
+
+  // UI elements
+  const monthSel = document.getElementById('monthSel');
+  for (let m = 1; m <= 12; m++) {
+    const opt = document.createElement('option');
+    opt.value = String(m);
+    opt.textContent = `${m}월`;
+    monthSel.appendChild(opt);
+  }
+  const dayGrid = document.getElementById('dayGrid');
+  DAYS.forEach(d => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'day-btn';
+    b.dataset.id = d.id;
+    b.innerHTML = `<span class="d-label">${d.label}</span><span class="d-el">${d.el}</span>`;
+    b.addEventListener('click', () => { setVal('day', d.id); syncUI(); restartIfPlaying(); });
+    dayGrid.appendChild(b);
+  });
+
+  const weatherGrid = document.getElementById('weatherGrid');
+  WEATHERS.forEach(w => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'pill';
+    b.dataset.id = w.id;
+    b.textContent = w.label;
+    b.addEventListener('click', () => { setVal('weather', w.id); syncUI(); restartIfPlaying(); });
+    weatherGrid.appendChild(b);
+  });
+
+  const instGrid = document.getElementById('instGrid');
+  INSTRUMENTS.forEach(i => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'pill';
+    b.dataset.id = i.id;
+    b.textContent = i.label;
+    b.addEventListener('click', () => {
+      const next = getVal('inst_' + i.id) === '1' ? '0' : '1';
+      setVal('inst_' + i.id, next);
+      syncUI();
+      restartIfPlaying();
+    });
+    instGrid.appendChild(b);
+  });
+
+  const seasonSel = document.getElementById('seasonSel');
+  const weekSel = document.getElementById('weekSel');
+  const tempRange = document.getElementById('tempRange');
+  const volRange = document.getElementById('volRange');
+  const humidRange = document.getElementById('humidRange');
+  const windRange = document.getElementById('windRange');
+  const durRange = document.getElementById('durRange');
+  const tuningBtn = document.getElementById('tuningBtn');
+  const playBtn = document.getElementById('playBtn');
+  const exportBtn = document.getElementById('exportBtn');
+  const todayBtn = document.getElementById('todayBtn');
+  const notice = document.getElementById('notice');
+
+  function syncUI() {
+    const p = currentParams();
+    seasonSel.value = p.seasonKey;
+    monthSel.value = String(p.month);
+    weekSel.value = String(p.week);
+    tempRange.value = String(p.temp);
+    volRange.value = String(Math.round(p.volume * 100));
+    humidRange.value = String(p.humid);
+    windRange.value = String(p.wind);
+    durRange.value = String(p.duration);
+
+    document.getElementById('volVal').textContent = `${Math.round(p.volume * 100)}%`;
+    document.getElementById('tempVal').textContent = `${p.temp}℃`;
+    document.getElementById('humidVal').textContent = `${p.humid}%`;
+    document.getElementById('windVal').textContent = `${p.wind} km/h`;
+    document.getElementById('durVal').textContent = fmtDur(p.duration);
+    document.getElementById('exportLabel').textContent = `${fmtDur(p.duration)} WAV 저장`;
+    document.getElementById('seasonDesc').textContent = `${p.season.name} · ${p.season.mode}`;
+    document.getElementById('dayVoiceDesc').textContent = p.day.voice;
+    document.getElementById('vesselSub').textContent = `${p.day.label}(${p.day.el}) · ${p.weather.label} ${p.temp}℃`;
+    tuningBtn.textContent = `${p.tuning} Hz`;
+    tuningBtn.classList.toggle('active', p.tuning === 432);
+
+    const instText = p.insts.length ? p.insts.map(id => INSTRUMENTS.find(x => x.id === id).label).join(' · ') : '자연음 단독';
+    document.getElementById('nowMeta').innerHTML =
+      `<strong>${p.season.name} ${p.month}월 ${p.week}주차(${p.wMod.label})</strong> · ${p.day.voice}<br>${instText}`;
+
+    dayGrid.querySelectorAll('.day-btn').forEach(b => b.classList.toggle('selected', b.dataset.id === p.day.id));
+    weatherGrid.querySelectorAll('.pill').forEach(b => b.classList.toggle('selected', b.dataset.id === p.weather.id));
+    instGrid.querySelectorAll('.pill').forEach(b => b.classList.toggle('selected', getVal('inst_' + b.dataset.id) === '1'));
+
+    document.getElementById('readout').innerHTML = `
+      <div class="ro-item"><span>기준 음정 / 음계</span><strong>${p.rootName} · ${p.season.mode} (${p.tuning}Hz)</strong></div>
+      <div class="ro-item"><span>호흡 템포</span><strong>${p.bpm} BPM</strong></div>
+      <div class="ro-item"><span>여백(무위) 확률</span><strong>${Math.round(p.silenceProb * 100)}% 쉼표 우선</strong></div>
+      <div class="ro-item"><span>습도 잔향 / 밝기</span><strong>${p.reverbSec}초 · ${p.cutoffHz} Hz</strong></div>
+    `;
+  }
+
+  seasonSel.addEventListener('change', () => { setVal('season', seasonSel.value); syncUI(); restartIfPlaying(); });
+  monthSel.addEventListener('change', () => { setVal('month', monthSel.value); syncUI(); restartIfPlaying(); });
+  weekSel.addEventListener('change', () => { setVal('week', weekSel.value); syncUI(); restartIfPlaying(); });
+  volRange.addEventListener('input', () => {
+    setVal('volume', volRange.value);
+    document.getElementById('volVal').textContent = `${volRange.value}%`;
+    if (liveEngine && liveEngine.setVolume) {
+      liveEngine.setVolume(parseInt(volRange.value, 10) / 100);
+    }
+  });
+  tempRange.addEventListener('input', () => { setVal('temp', tempRange.value); syncUI(); });
+  tempRange.addEventListener('change', () => restartIfPlaying());
+  humidRange.addEventListener('input', () => { setVal('humid', humidRange.value); syncUI(); });
+  humidRange.addEventListener('change', () => restartIfPlaying());
+  windRange.addEventListener('input', () => { setVal('wind', windRange.value); syncUI(); });
+  windRange.addEventListener('change', () => restartIfPlaying());
+  durRange.addEventListener('input', () => { setVal('duration', durRange.value); syncUI(); });
+  tuningBtn.addEventListener('click', () => {
+    setVal('tuning', getVal('tuning') === '432' ? '440' : '432');
+    syncUI();
+    restartIfPlaying();
+  });
+  todayBtn.addEventListener('click', () => {
+    Object.entries(DEFAULTS).forEach(([k, v]) => setVal(k, v));
+    syncUI();
+    restartIfPlaying();
+    notice.textContent = '오늘 동지(2026-12-22 · 화 · 불 · 1℃ · 71% · 8km/h) 값으로 맞췄어요.';
+    setTimeout(() => { if (notice.textContent.includes('동지')) notice.textContent = ''; }, 3000);
+  });
+
+  // Live Audio Engine
+  let liveCtx = null;
+  let liveEngine = null;
+  let liveTimer = null;
+  let clockTimer = null;
+  let liveStart = 0;
+  let isPlaying = false;
+
+  function stopLive() {
+    isPlaying = false;
+    clearInterval(liveTimer);
+    clearInterval(clockTimer);
+    if (liveEngine) { liveEngine.stopAll(); liveEngine = null; }
+    liveCtx = null;
+    playBtn.classList.remove('playing');
+    document.getElementById('vesselState').textContent = '울리기';
+    document.getElementById('vesselTime').textContent = '';
+  }
+
+  async function startLive() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) {
+      notice.textContent = '이 화면에서는 실시간 오디오 합성을 지원하지 않아요. 안드로이드/웹에서 바로 들을 수 있어요.';
+      return;
+    }
+    notice.textContent = '';
+    const p = currentParams();
+    liveCtx = new AudioCtx();
+    try {
+      if (liveCtx.state === 'suspended') await liveCtx.resume();
+    } catch {}
+    const seed = p.month * 1000 + p.week * 100 + p.temp + p.humid + p.wind;
+    const rng = mulberry32(seed);
+    liveEngine = buildSoundscape(liveCtx, liveCtx.destination, p, 0, rng);
+    let cursor = liveCtx.currentTime + 0.05;
+    liveEngine.scheduleSpan(cursor, cursor + 16);
+    cursor += 16;
+    liveTimer = setInterval(() => {
+      if (!liveCtx || !liveEngine) return;
+      if (cursor - liveCtx.currentTime < 10) {
+        liveEngine.scheduleSpan(cursor, cursor + 14);
+        cursor += 14;
+      }
+    }, 3000);
+    liveStart = Date.now();
+    isPlaying = true;
+    playBtn.classList.add('playing');
+    document.getElementById('vesselState').textContent = '머무는 중';
+    clockTimer = setInterval(() => {
+      const s = Math.floor((Date.now() - liveStart) / 1000);
+      const mm = String(Math.floor(s / 60)).padStart(2, '0');
+      const ss = String(s % 60).padStart(2, '0');
+      document.getElementById('vesselTime').textContent = `${mm}:${ss}`;
+    }, 1000);
+  }
+
+  function restartIfPlaying() {
+    if (!isPlaying) return;
+    stopLive();
+    setTimeout(() => startLive(), 120);
+  }
+
+  playBtn.addEventListener('click', () => {
+    if (isPlaying) stopLive();
+    else startLive();
+  });
+
+  // Offline render & WAV download (0% copyright risk — generated on-device!)
+  exportBtn.addEventListener('click', async () => {
+    const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!OfflineCtx) {
+      notice.textContent = '이 환경에서는 오프라인 WAV 저장을 지원하지 않아요.';
+      return;
+    }
+    const p = currentParams();
+    exportBtn.disabled = true;
+    const rates = [32000, 24000];
+    let saved = false;
+    for (let i = 0; i < rates.length; i++) {
+      const sr = rates[i];
+      notice.textContent = `${fmtDur(p.duration)} 무보컬 WAV(${sr / 1000}kHz)를 빚는 중이에요…`;
+      try {
+        const offCtx = new OfflineCtx(2, sr * p.duration, sr);
+        const seed = p.month * 1000 + p.week * 100 + p.temp + p.humid + p.wind;
+        const eng = buildSoundscape(offCtx, offCtx.destination, p, p.duration, mulberry32(seed));
+        eng.scheduleSpan(0.1, p.duration - 2);
+        const rendered = await offCtx.startRendering();
+        const blob = encodeWav(rendered);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `무용함의멜로디_${p.month}월${p.week}주_${p.day.label}_${p.day.el}_${p.temp}도.wav`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        notice.textContent = `완성! 저작권 0% WAV(${fmtDur(p.duration)} · ${sr / 1000}kHz) 저장 창을 열었어요.`;
+        saved = true;
+        break;
+      } catch (e) {
+        if (i === rates.length - 1) {
+          notice.textContent = `저장 실패(${e && e.message ? e.message : '메모리 부족'}). 길이를 3분으로 줄여 다시 눌러 주세요.`;
+        }
+      }
+    }
+    exportBtn.disabled = false;
+  });
+
+  syncUI();
+})();
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
