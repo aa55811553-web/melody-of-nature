@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ko" data-wide data-version="v6">
+<html lang="ko" data-wide data-version="v6.1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="v6">
+<meta name="app-version" content="v6.1">
 <title>무용함의 멜로디</title>
 <meta name="theme-color" content="#181814">
 <meta name="color-scheme" content="dark light">
@@ -17,8 +17,9 @@
 <meta name="description" content="스스로 그러함 · 자연 보컬 명상 악기">
 
 <!--
-  무용함의 멜로디 — v6 (2026-12-22)
+  무용함의 멜로디 — v6.1 (2026-12-22)
   저작권 0% · 순수 Web Audio API 절차적 합성 · 무보컬 명상 악기
+  v6.1: 공통 바닥 베이스 4종(비움·웜 배음·탄푸라 5도·브라운 대지 · mol_base · 재생 중 0.4s 크로스페이드) + 바람 0km/h에서 공통 바람 완전 무음(0)
   v6: 7요일 × 5층 자연 보컬 — 일·햇살 / 월·달빛 / 화·불 / 수·물 / 목·나무 / 금·공명 / 토·대지, 층마다 음색·대역·스테레오 패닝·여백·환경변수·3모드 연동 (createNatureBed + 요일별 이벤트 스케줄러)
   v5: 같은 씨앗·자연 변수 그대로, 용도 3모드(수면용·명상용·감상용) — 모드별 BPM·톤·리버브·여백·4채널 볼륨 프로필 · 재생 중 끊김 없는 실시간 전환 · WAV 저장·파일명 반영
   v4: 물리 모델링 음색 엔진 — Karplus-Strong 현(하프·하모닉스·가야금) · 모달 금속(싱잉볼) · 비조화 펠트 피아노 · 대금 숨결 · 첼로 활 질감 · 비대칭(서로소) 루프 · 목조 다실 리버브
@@ -741,6 +742,40 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
 @media (max-width: 430px) {
   .layer-tag { font-size: 0.68rem; padding: 2px 8px 2px 3px; }
 }
+/* v6.1 — 바닥 베이스 4종 (비움 · 웜 배음 · 탄푸라 5도 · 브라운 대지) */
+.base-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+.base-btn {
+  min-height: 46px;
+  padding: 0 6px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.9rem;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  transition: border-color .25s ease, background .25s ease, color .25s ease, transform .14s ease;
+}
+.base-btn:active { transform: scale(0.97); }
+.base-btn.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 500;
+}
+@media (max-width: 360px) {
+  .base-btn { font-size: 0.8rem; padding: 0 2px; }
+}
 </style>
 </head>
 <body>
@@ -873,10 +908,17 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
   <!-- 5. v3 세부 조율 서랍 (기본은 접힘) -->
   <details class="drawer" id="tuneDrawer">
     <summary>
-      <h2>세부 조율 <span class="ver-badge">v6 · 3모드 · 7요일 5중</span></h2>
-      <span class="drawer-hint"><span class="dh-text">조성 · 음계 · 믹서 · 공기감</span><span class="chev" aria-hidden="true">▾</span></span>
+      <h2>세부 조율 <span class="ver-badge">v6.1 · 3모드 · 7요일 5중</span></h2>
+      <span class="drawer-hint"><span class="dh-text">바닥 베이스 · 조성 · 음계 · 믹서 · 공기감</span><span class="chev" aria-hidden="true">▾</span></span>
     </summary>
     <div class="drawer-body">
+
+      <!-- 0) v6.1 공통 바닥 베이스 4종 -->
+      <div class="sub-block">
+        <h3>바닥 베이스</h3>
+        <div class="base-grid" id="baseGrid" role="group" aria-label="바닥 베이스"></div>
+        <span class="hint">비움 · 웜 배음 · 탄푸라 5도 · 브라운 대지 — 재생 중에도 눌러서 끊김 없이 바꿀 수 있어요 · 바닥 드론·패드 믹서를 따라요.</span>
+      </div>
 
       <!-- 1) 음악적 뼈대 -->
       <div class="sub-block">
@@ -1022,7 +1064,7 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
 
 <script>
 (() => {
-  const APP_VERSION = 'v6';
+  const APP_VERSION = 'v6.1';
   const DAYS = [
     { id: 'sun', label: '일', el: '햇살', voice: '먼 새소리 · 공기 너울 · 이슬 하프 · 풀잎 · 햇살 패드' },
     { id: 'mon', label: '월', el: '달빛', voice: '밤귀뚜라미 · 풀벌레 · 밤안개 · 글라스 · 긴 정적' },
@@ -1148,6 +1190,15 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     }
   };
 
+  // v6.1 — 공통 바닥 베이스 4종 (mol_base, 기본값 tanpura)
+  const BASE_MODES = {
+    none:    { label: '비움',       desc: '공통 바닥음 완전 0 — 7요일 5중 레이어와 여백만' },
+    warm:    { label: '웜 배음',     desc: '현재 조성 근음(C3/D3급) + 미세 옥타브·배음(사인·트라이앵글) + 호흡 LFO 0.09~0.14Hz' },
+    tanpura: { label: '탄푸라 5도', desc: 'Sa–Pa 순정 완전 5도(3:2) + 근음 + 옥타브 · 미세 브라운 룸 톤(−32dB 이하)' },
+    brown:   { label: '브라운 대지', desc: '깊은 브라운 노이즈(1/f² · lowpass 210Hz) + 호흡 LFO 0.04~0.06Hz' }
+  };
+  const BASE_ORDER = ['none', 'warm', 'tanpura', 'brown'];
+
   const AUX_OPTIONS = {
     none: '없음',
     singing_bowl: '싱잉볼',
@@ -1222,6 +1273,7 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     volAux: '45',
     volDrone: '65',
     volNature: '70',
+    base: 'tanpura',      // v6.1 — 공통 바닥 베이스 (none | warm | tanpura | brown)
     reverbAuto: '1',
     reverb: '50',
     toneAuto: '1',
@@ -1309,6 +1361,9 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     const droneVol = clamp(baseDroneVol * usage.droneMul, 0, 1.35);
     const natureVol = clamp(baseNatureVol * usage.natureMul, 0, 1.35);
 
+    // v6.1 — 공통 바닥 베이스 4종 (저장값 없으면 기본 tanpura)
+    const baseKey = BASE_MODES[getVal('base')] ? getVal('base') : 'tanpura';
+
     // v3 — 공간감(리버브 깊이) (v5: reverbMul · decayMul)
     const reverbAuto = getVal('reverbAuto') !== '0';
     const reverbManual = clamp(intOr(getVal('reverb'), 50), 0, 100);
@@ -1345,6 +1400,7 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
       seasonKey, season, month, week, wMod, day, temp, humid, wind,
       weather, tuning, duration, volume, volumePct, insts,
       usageId, usage, usageLabel: usage.label,
+      baseMode: baseKey, baseLabel: BASE_MODES[baseKey].label,
       rootKey, scaleKey, mood, scaleLabel, rootMidi, rootName,
       bpmAuto, autoBpm, bpmManual, baseBpm, bpm, baseDensity, density, arc,
       aux, baseLeadVol, baseAuxVol, baseDroneVol, baseNatureVol,
@@ -1767,21 +1823,29 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
         return b;
       };
 
-      // ── 공통 바탕: 아주 옅은 바람 베드 + 날씨(비·눈) 베드 — 5층과 별개 ──
-      (function commonWind() {
+      // ── 공통 바탕: 바람 베드 + 날씨(비·눈) 베드 — 5층과 별개 ──
+      //    v6.1 — 바람 0 km/h(w01 <= 0.001)면 완전 무음(노드 미생성 · gain 0).
+      //           바람이 오를수록 Math.pow(w01, 1.15) * 0.085 로 부드럽게 커지고,
+      //           게인 LFO 깊이도 베이스에 비례시켜 게인이 음수로 넘어가지 않게 한다.
+      let commonWindInfo = { wind: p.wind, w01: w01, active: false, gain: 0, lfoDepth: 0, filterHz: 0, nodes: 0 };
+      if (w01 > 0.001) {
+        const cwGain = Math.pow(w01, 1.15) * 0.085;
+        const cwDepth = cwGain * 0.42;
         const wn = register(ctx.createBufferSource()); wn.buffer = noiseKit.pink; wn.loop = true;
         const wf = ctx.createBiquadFilter(); wf.type = 'bandpass';
         wf.frequency.value = 240 + p.wind * 12; wf.Q.value = 0.6;
         const wl = register(ctx.createOscillator()); wl.frequency.value = 0.042 + p.wind * 0.004;
         const wlg = ctx.createGain(); wlg.gain.value = 80 + p.wind * 8;
         wl.connect(wlg); wlg.connect(wf.frequency);
-        const wg = ctx.createGain(); wg.gain.value = 0.030 + w01 * 0.055;
+        const wg = ctx.createGain(); wg.gain.value = cwGain;
         const ws = register(ctx.createOscillator()); ws.frequency.value = 0.029;
-        const wsg = ctx.createGain(); wsg.gain.value = 0.014 + w01 * 0.014;
+        const wsg = ctx.createGain(); wsg.gain.value = cwDepth;
         ws.connect(wsg); wsg.connect(wg.gain);
         wn.connect(wf); wf.connect(wg); wg.connect(natureBus);
         wn.start(now); wl.start(now); ws.start(now);
-      })();
+        commonWindInfo = { wind: p.wind, w01: w01, active: true, gain: cwGain, lfoDepth: cwDepth, filterHz: 240 + p.wind * 12, nodes: 6 };
+      }
+      try { if (typeof window !== 'undefined') window.__melodyCommonWind = commonWindInfo; } catch (e) {}
       if (p.weather.id === 'rain' || p.weather.id === 'snow') {
         const wSrc = register(ctx.createBufferSource());
         wSrc.buffer = p.weather.id === 'rain' ? noiseKit.pink : noiseKit.brown; wSrc.loop = true;
@@ -2701,6 +2765,101 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
 
     const nature = createNatureBed();
 
+    // =====================================================================
+    // v6.1 — 공통 바닥 베이스 (mol_base): 비움(none) · 웜 배음(warm) · 탄푸라 5도(tanpura) · 브라운 대지(brown)
+    //   근음은 현재 조성(p.rootMidi)의 C3/D3급(최소 midi 48) — 폰 스피커에서도 들리는 자리.
+    //   droneBus(바닥 드론·패드 믹서)로 라우트. 라이브 재생 중에는 setBase()가 세 보이스의
+    //   마스터 게인을 setTargetAtTime(..., 0.4)으로 크로스페이드한다(재시작 없음).
+    // =====================================================================
+    const BASE_XFADE_TAU = 0.4;
+    const baseBed = (function createBaseBed() {
+      const baseMidi = Math.max(48, p.rootMidi);        // 최소 C3/D3급 보강
+      const rootFreq = midiToFreq(baseMidi, p.tuning);
+      const fifthFreq = rootFreq * 1.5;                // 순정 완전 5도 Sa–Pa (3:2)
+      const octaveFreq = rootFreq * 2;
+      const mode = BASE_MODES[p.baseMode] ? p.baseMode : 'tanpura';
+      const info = {
+        mode: mode, label: BASE_MODES[mode].label,
+        rootMidi: baseMidi, rootName: NOTE_NAMES[baseMidi % 12] + (Math.floor(baseMidi / 12) - 1),
+        rootFreq: +rootFreq.toFixed(3), fifthFreq: +fifthFreq.toFixed(3), octaveFreq: +octaveFreq.toFixed(3),
+        gains: { warm: 0, tanpura: 0, brown: 0 },
+        targets: { warm: mode === 'warm' ? 1 : 0, tanpura: mode === 'tanpura' ? 1 : 0, brown: mode === 'brown' ? 1 : 0 },
+        lfoHz: {}, nodes: { warm: 0, tanpura: 0, brown: 0 }, room: null, active: false
+      };
+      const nCount = { warm: 0, tanpura: 0, brown: 0 };
+      const bOsc = (chain, type, freq, gain, dest) => {
+        const o = register(ctx.createOscillator()); o.type = type; o.frequency.value = freq;
+        const g = ctx.createGain(); g.gain.value = gain;
+        o.connect(g); g.connect(dest); o.start(now);
+        nCount[chain] += 2;
+        return o;
+      };
+      const chainGain = (chain) => {
+        const g = ctx.createGain(); g.gain.value = mode === chain ? 1 : 0; g.connect(droneBus); nCount[chain]++;
+        return g;
+      };
+      const bLfo = (chain, hz, depth, param) => {
+        const o = register(ctx.createOscillator()); o.type = 'sine'; o.frequency.value = hz;
+        const g = ctx.createGain(); g.gain.value = depth;
+        o.connect(g); g.connect(param); o.start(now);
+        nCount[chain] += 2; info.lfoHz[chain] = +hz.toFixed(4);
+        return o;
+      };
+
+      // 1) 웜 배음 — 근음 사인·트라이앵글 + 미세 옥타브·배음(사인/트라이앵글 혼합) + 느린 호흡 LFO(0.09~0.14Hz)
+      const warmOut = chainGain('warm');
+      const warmMix = ctx.createGain(); warmMix.gain.value = 1; warmMix.connect(warmOut); nCount.warm++;
+      bLfo('warm', 0.09 + rng() * 0.05, 0.30, warmMix.gain);
+      bOsc('warm', 'sine', rootFreq, 0.046, warmMix);
+      bOsc('warm', 'sine', rootFreq * 1.0025, 0.022, warmMix);      // 아주 느린 미세 맥놀이
+      bOsc('warm', 'triangle', rootFreq, 0.028, warmMix);
+      bOsc('warm', 'sine', octaveFreq, 0.022, warmMix);
+      bOsc('warm', 'triangle', octaveFreq, 0.012, warmMix);
+      bOsc('warm', 'sine', octaveFreq * 1.5, 0.007, warmMix);      // 3배음(12도)
+
+      // 2) 탄푸라 5도 (기본) — Sa–Pa 순정 5도(3:2) + 근음 + 옥타브, 얇고 따뜻하게 지속 + 미세 브라운 룸 톤(−32dB 이하)
+      const tanOut = chainGain('tanpura');
+      const tanMix = ctx.createGain(); tanMix.gain.value = 1; tanMix.connect(tanOut); nCount.tanpura++;
+      bLfo('tanpura', 0.055 + rng() * 0.02, 0.07, tanMix.gain);
+      bOsc('tanpura', 'triangle', rootFreq, 0.050, tanMix);
+      bOsc('tanpura', 'sine', rootFreq * 1.0015, 0.016, tanMix);
+      bOsc('tanpura', 'sine', fifthFreq, 0.026, tanMix);
+      bOsc('tanpura', 'sine', fifthFreq * 2, 0.007, tanMix);
+      bOsc('tanpura', 'sine', octaveFreq, 0.015, tanMix);
+      bOsc('tanpura', 'triangle', octaveFreq, 0.009, tanMix);
+      {
+        const roomSrc = register(ctx.createBufferSource()); roomSrc.buffer = noiseKit.brown; roomSrc.loop = true;
+        const roomLp = ctx.createBiquadFilter(); roomLp.type = 'lowpass'; roomLp.frequency.value = 200; roomLp.Q.value = 0.7;
+        const roomG = ctx.createGain(); roomG.gain.value = 0.006;   // 브라운 룸 톤 ≈ tanpura 대비 −34dB (≤ −32dB)
+        roomSrc.connect(roomLp); roomLp.connect(roomG); roomG.connect(tanMix);
+        roomSrc.start(now);
+        nCount.tanpura += 3;
+        info.room = { freq: 200, gain: 0.006, dbRel: -33.8 };
+      }
+
+      // 3) 브라운 대지 — 고역 잡음이 깎인 깊은 브라운 노이즈(1/f² · lowpass 210Hz 2단) + 느린 호흡 LFO(0.04~0.06Hz)
+      const brownOut = chainGain('brown');
+      const brownMix = ctx.createGain(); brownMix.gain.value = 1; brownMix.connect(brownOut); nCount.brown++;
+      bLfo('brown', 0.04 + rng() * 0.02, 0.35, brownMix.gain);
+      {
+        const bSrc = register(ctx.createBufferSource()); bSrc.buffer = noiseKit.brown; bSrc.loop = true;
+        const bLp1 = ctx.createBiquadFilter(); bLp1.type = 'lowpass'; bLp1.frequency.value = 210; bLp1.Q.value = 0.7;
+        const bLp2 = ctx.createBiquadFilter(); bLp2.type = 'lowpass'; bLp2.frequency.value = 210; bLp2.Q.value = 0.7;
+        const bG = ctx.createGain(); bG.gain.value = 0.30;
+        bSrc.connect(bLp1); bLp1.connect(bLp2); bLp2.connect(bG); bG.connect(brownMix);
+        bSrc.start(now);
+        nCount.brown += 4;
+      }
+
+      info.gains.warm = warmOut.gain.value;
+      info.gains.tanpura = tanOut.gain.value;
+      info.gains.brown = brownOut.gain.value;
+      info.nodes = nCount;
+      info.active = info.gains.warm > 0 || info.gains.tanpura > 0 || info.gains.brown > 0;
+      try { if (typeof window !== 'undefined') window.__melodyBase = info; } catch (e) {}
+      return { info: info, warmOut: warmOut, tanOut: tanOut, brownOut: brownOut };
+    })();
+
     // Evolving harmonic pad / cello chord voices (바닥 드론 · 패드층) — v4: 활 압력 · 송진 마찰 · 몸통 포먼트
     function triggerChordPad(t, deg, dur, ar) {
       const hasCello = p.insts.includes('cello_drone');
@@ -3148,6 +3307,22 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
       scheduleSpan,
       natureStats: () => JSON.parse(JSON.stringify(nature.stats)),
       natureErrors: () => nature.errors.slice(),
+      baseInfo: () => JSON.parse(JSON.stringify(baseBed.info)),
+      setBase: (mode) => {
+        // v6.1 — 재생 중 바닥 베이스 크로스페이드 (끊김 없음 · setTargetAtTime · timeConstant 0.4s)
+        try {
+          if (!BASE_MODES[mode]) return;
+          const t0 = ctx.currentTime;
+          const xfade = (node, v) => { try { node.gain.setTargetAtTime(v, t0, BASE_XFADE_TAU); } catch {} };
+          xfade(baseBed.warmOut, mode === 'warm' ? 1 : 0);
+          xfade(baseBed.tanOut, mode === 'tanpura' ? 1 : 0);
+          xfade(baseBed.brownOut, mode === 'brown' ? 1 : 0);
+          baseBed.info.mode = mode;
+          baseBed.info.label = BASE_MODES[mode].label;
+          baseBed.info.targets = { warm: mode === 'warm' ? 1 : 0, tanpura: mode === 'tanpura' ? 1 : 0, brown: mode === 'brown' ? 1 : 0 };
+          baseBed.info.active = mode !== 'none';
+        } catch {}
+      },
       setVolume: (v) => {
         try {
           master.gain.setTargetAtTime(Math.max(0.0001, v), ctx.currentTime, 0.06);
@@ -3270,6 +3445,21 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     instGrid.appendChild(b);
   });
 
+  // v6.1 — 바닥 베이스 4종 버튼 (세부 조율 서랍 상단 · 4분할)
+  const baseGrid = document.getElementById('baseGrid');
+  BASE_ORDER.forEach((id) => {
+    const m = BASE_MODES[id];
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'base-btn';
+    b.dataset.id = id;
+    b.textContent = m.label;
+    b.title = m.desc;
+    b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => setBaseMode(id));
+    baseGrid.appendChild(b);
+  });
+
   const seasonSel = document.getElementById('seasonSel');
   const weekSel = document.getElementById('weekSel');
   const tempRange = document.getElementById('tempRange');
@@ -3358,6 +3548,11 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     dayGrid.querySelectorAll('.day-btn').forEach(b => b.classList.toggle('selected', b.dataset.id === p.day.id));
     weatherGrid.querySelectorAll('.pill').forEach(b => b.classList.toggle('selected', b.dataset.id === p.weather.id));
     instGrid.querySelectorAll('.pill').forEach(b => b.classList.toggle('selected', getVal('inst_' + b.dataset.id) === '1'));
+    baseGrid.querySelectorAll('.base-btn').forEach(b => {
+      const on = b.dataset.id === p.baseMode;
+      b.classList.toggle('selected', on);
+      if (b.setAttribute) b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
 
     // v3 세부 조율 컨트롤 (v5: 슬라이더는 기본값, 라벨은 용도 모드 보정 실효값)
     rootSel.value = p.rootKey;
@@ -3410,6 +3605,7 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     document.getElementById('readout').innerHTML = `
       <div class="ro-item ro-full"><span>용도 모드</span><strong>${p.usage.label} — ${p.usage.desc}</strong></div>
       <div class="ro-item ro-full"><span>요일의 자연 보컬 5층 — ${p.day.label}(${p.day.el})</span><strong>${(NATURE_LAYERS[p.day.id] || []).map((l, i) => `${i + 1}. ${l.name}`).join(' · ')}</strong></div>
+      <div class="ro-item ro-full"><span>바닥 베이스</span><strong>${p.baseLabel} — ${BASE_MODES[p.baseMode].desc}</strong></div>
       <div class="ro-item"><span>기준 음정 / 음계</span><strong>${p.rootName} · ${p.scaleLabel}${p.scaleKey === 'auto' ? ' · 자동' : ''} (${p.tuning}Hz)</strong></div>
       <div class="ro-item"><span>호흡 템포</span><strong>${p.bpm} BPM${p.bpmAuto ? ' · 온도 자동' : ' · 직접'}${p.usageId === 'meditation' ? '' : ` · 기본 ${p.baseBpm} ×${p.usage.bpmMul}`}</strong></div>
       <div class="ro-item"><span>여백 밀도 / 쉼표 확률</span><strong>${p.density}% · ${Math.round(p.silenceProb * 100)}%${p.usageId === 'meditation' ? '' : ` · 기본 ${p.baseDensity}%`}</strong></div>
@@ -3418,7 +3614,7 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
       <div class="ro-item"><span>3층 편곡 믹서</span><strong>주 ${Math.round(p.leadVol * 100 + 1e-9)} · 공명 ${Math.round(p.auxVol * 100 + 1e-9)} · 드론 ${Math.round(p.droneVol * 100 + 1e-9)} · 자연 보컬 ${Math.round(p.natureVol * 100 + 1e-9)}%</strong></div>
       <div class="ro-item"><span>씨앗 (Seed)</span><strong>${p.seed}${p.seedCustom ? ' · 직접' : ' · 자동'}</strong></div>
       <div class="ro-item"><span>공기감 마스터</span><strong>${p.masterAir ? `ON · 150 +${p.airLowDb} / 320 −0.8 / 10.5k +${p.airHighDb} dB` : 'OFF'}</strong></div>
-      <div class="ro-version">엔진 v6 · 7요일 5중 자연 보컬 + 용도 3모드(수면용·명상용·감상용) — v4 물리 모델링 유지 · Karplus-Strong 현 · 모달 금속 공명 · 비대칭 루프</div>
+      <div class="ro-version">엔진 v6.1 · 7요일 5중 자연 보컬 + 바닥 베이스 4종(비움·웜 배음·탄푸라 5도·브라운 대지) + 용도 3모드(수면용·명상용·감상용) — v4 물리 모델링 유지 · Karplus-Strong 현 · 모달 금속 공명 · 비대칭 루프</div>
     `;
   }
 
@@ -3621,6 +3817,17 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     syncUI();
   }
   usageButtons.forEach(([id, btn]) => btn.addEventListener('click', () => setUsageMode(id)));
+
+  // v6.1 — 바닥 베이스 전환: 재생 중이면 끊지 않고 setTargetAtTime(0.4s)으로 크로스페이드 (재시작 없음)
+  function setBaseMode(id) {
+    if (!BASE_MODES[id]) return;
+    setVal('base', id);
+    const np = currentParams();
+    if (liveParams) Object.assign(liveParams, np);
+    if (isPlaying && liveEngine && liveEngine.setBase) liveEngine.setBase(id);
+    syncUI();
+    noticeFlash(`바닥 베이스 · ${BASE_MODES[id].label}${isPlaying ? ' — 끊김 없이 전환했어요' : ''}`, 2400);
+  }
 
   playBtn.addEventListener('click', () => {
     if (isPlaying) stopLive();
