@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ko" data-wide data-version="v3">
+<html lang="ko" data-wide data-version="v4">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="v3">
+<meta name="app-version" content="v4">
 <title>무용함의 멜로디</title>
 <meta name="theme-color" content="#181814">
 <meta name="color-scheme" content="dark light">
@@ -16,8 +16,9 @@
 <meta name="apple-mobile-web-app-title" content="무용함의 멜로디">
 <meta name="description" content="스스로 그러함 · 자연 보컬 명상 악기">
 <!--
-  무용함의 멜로디 — v3 (2026-12-22)
+  무용함의 멜로디 — v4 (2026-12-22)
   저작권 0% · 순수 Web Audio API 절차적 합성 · 무보컬 명상 악기
+  v4: 물리 모델링 음색 엔진 — Karplus-Strong 현(하프·하모닉스·가야금) · 모달 금속(싱잉볼) · 비조화 펠트 피아노 · 대금 숨결 · 첼로 활 질감 · 비대칭(서로소) 루프 · 목조 다실 리버브
   v3: 접히는 `세부 조율` 서랍 — 조성/음계/BPM/여백 밀도/곡 흐름(아크) · 3층 편곡 믹서 · 공간감/톤 · 씨앗(재현) · 공기감 마스터
 -->
 <style>
@@ -460,6 +461,30 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
 }
 .ro-item span { font-size: 0.76rem; color: var(--muted); }
 .ro-item strong { font-weight: 500; font-variant-numeric: tabular-nums; }
+/* v4 — 아주 조용한 엔진 표시 */
+.ro-version {
+  grid-column: 1 / -1;
+  font-size: 0.72rem;
+  color: var(--muted);
+  opacity: 0.85;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  letter-spacing: 0.01em;
+}
+.ver-badge {
+  display: inline-block;
+  margin-left: 8px;
+  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 0.66rem;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 8px;
+  vertical-align: 2px;
+  white-space: nowrap;
+}
 
 /* v3 — 접히는 세부 조율 서랍 */
 .drawer {
@@ -748,7 +773,7 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
   <!-- 5. v3 세부 조율 서랍 (기본은 접힘) -->
   <details class="drawer" id="tuneDrawer">
     <summary>
-      <h2>세부 조율</h2>
+      <h2>세부 조율 <span class="ver-badge">v4 · 물리 모델링</span></h2>
       <span class="drawer-hint"><span class="dh-text">조성 · 음계 · 믹서 · 공기감</span><span class="chev" aria-hidden="true">▾</span></span>
     </summary>
     <div class="drawer-body">
@@ -896,7 +921,7 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
 
 <script>
 (() => {
-  const APP_VERSION = 'v3';
+  const APP_VERSION = 'v4';
   const DAYS = [
     { id: 'sun', label: '일', el: '햇살', voice: '먼 새소리 + 햇살 공기감' },
     { id: 'mon', label: '월', el: '달빛', voice: '밤바람 + 고요한 풀벌레' },
@@ -1155,14 +1180,142 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     return buf;
   }
 
+  // v4 — 다실 목조 공간의 따뜻한 초기 반사음 + 고역이 점진적으로 녹아드는 자연 감쇠 리버브
   function makeImpulse(ctx, seconds, decay) {
-    const len = Math.max(1, Math.floor(ctx.sampleRate * seconds));
-    const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    const sr = ctx.sampleRate;
+    const len = Math.max(1, Math.floor(sr * seconds));
+    const buf = ctx.createBuffer(2, len, sr);
+    // 목조 다실의 이른 반사음 (11~73ms, 좌우 미세 시간차로 폭을 만든다)
+    const early = [
+      { t: 0.011, g: 0.50, p: -0.28 }, { t: 0.018, g: 0.42, p: 0.32 },
+      { t: 0.027, g: 0.34, p: -0.12 }, { t: 0.039, g: 0.27, p: 0.22 },
+      { t: 0.055, g: 0.21, p: -0.36 }, { t: 0.073, g: 0.16, p: 0.14 }
+    ];
+    // 기준 에너지 — v3의 단순 노이즈 테일과 비슷한 wet 세기를 유지하도록 정규화
+    let targetPower = 0;
+    for (let i = 0; i < len; i++) {
+      const u = i / len;
+      targetPower += Math.pow(1 - u, 2 * decay) / 3;
+    }
+    targetPower /= len;
     for (let ch = 0; ch < 2; ch++) {
       const d = buf.getChannelData(ch);
+      let lp1 = 0, lp2 = 0;
       for (let i = 0; i < len; i++) {
-        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+        const u = i / len;
+        const white = Math.random() * 2 - 1;
+        // 점진적으로 어두워지는 두 단계 저역 통과 — 고역이 먼저 사라진다
+        const a1 = 0.30 + 0.50 * Math.pow(u, 0.65);
+        lp1 += a1 * (white - lp1);
+        const a2 = 0.30 + 0.42 * Math.pow(u, 0.75);
+        lp2 += a2 * (lp1 - lp2);
+        const onset = Math.min(1, (i / sr) / 0.05);
+        d[i] = lp2 * Math.pow(1 - u, decay) * onset;
       }
+      // 목조 초기 반사음 주입 (짧은 디퓨전)
+      for (let k = 0; k < early.length; k++) {
+        const e = early[k];
+        const spread = ch === 0 ? -e.p * 0.014 : e.p * 0.014;
+        const at = Math.floor(sr * (e.t + spread + k * 0.0013));
+        const g = e.g * (ch === 0 ? 1 : 0.93);
+        for (let j = 0; j < 14 && at + j < len; j++) {
+          const w = Math.exp(-j / 3.6);
+          d[at + j] += g * w * 0.42 * (Math.random() * 2 - 1);
+        }
+      }
+      // 테일 파워를 기준에 맞춰 정규화 (초기 반사음은 작게 유지)
+      let pwr = 0;
+      const from = Math.floor(sr * 0.09);
+      for (let i = from; i < len; i++) pwr += d[i] * d[i];
+      pwr /= Math.max(1, len - from);
+      const scale = pwr > 1e-12 ? Math.sqrt(targetPower / pwr) : 1;
+      for (let i = 0; i < len; i++) d[i] *= scale;
+    }
+    return buf;
+  }
+
+  // v4 — Karplus-Strong 물리 모델링 현 합성용 해시 씨앗
+  function hashSeed(a, b, c) {
+    let h = 2166136261 >>> 0;
+    const vals = [a | 0, b | 0, c | 0];
+    for (let k = 0; k < vals.length; k++) {
+      h ^= (vals[k] + 0x9e3779b9) | 0;
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return (h >>> 0) || 1;
+  }
+
+  // v4 — Karplus-Strong 발현악기 버퍼 합성 (딜레이 라인 + 평균화 감쇠 필터 + 분수 지연 + 농현)
+  function makeKSBuffer(ctx, o) {
+    const sr = ctx.sampleRate;
+    const dur = Math.max(0.2, o.dur);
+    const len = Math.max(1, Math.floor(sr * dur));
+    const buf = ctx.createBuffer(1, len, sr);
+    const y = buf.getChannelData(0);
+    const freq = Math.max(20, o.freq);
+    const N0 = Math.max(3, sr / freq - 0.5);      // 평균화 필터의 반 샘플 지연을 보정
+    const prng = mulberry32(o.seed || 1);
+
+    // 1) 여기(excitation) — 짧은 노이즈 버스트. bright가 초기 스펙트럼을 정한다
+    const excLen = Math.ceil(N0) + 3;
+    const exc = new Float32Array(excLen);
+    const aCoef = 0.90 - 0.84 * clamp(o.bright == null ? 0.7 : o.bright, 0, 1);
+    let lp = 0, peak = 1e-6;
+    for (let i = 0; i < excLen; i++) {
+      const w = prng() * 2 - 1;
+      lp += aCoef * (w - lp);
+      exc[i] = lp;
+      if (Math.abs(lp) > peak) peak = Math.abs(lp);
+    }
+    for (let i = 0; i < excLen; i++) exc[i] /= peak;
+
+    // 2) 플럭 위치(pluck position) 콤 — 손가락이 뜯는 지점에 따라 특정 배음이 비어 맑아진다
+    const pp = clamp(o.pluckPos == null ? 0.3 : o.pluckPos, 0.03, 0.5);
+    const combDelay = Math.max(1, Math.round(pp * N0));
+    const exc2 = new Float32Array(excLen);
+    let pk2 = 1e-6;
+    for (let i = 0; i < excLen; i++) {
+      const v = exc[i] - (i >= combDelay ? exc[i - combDelay] : 0);
+      exc2[i] = v;
+      if (Math.abs(v) > pk2) pk2 = Math.abs(v);
+    }
+    for (let i = 0; i < excLen; i++) exc2[i] *= 0.62 / pk2;
+
+    // 3) 감쇠 루프 — T60(초)으로 샘플당 루프 이득 결정. s가 작을수록 고역이 오래 남는다
+    const g = Math.pow(10, -3 / (Math.max(0.25, o.t60) * sr));
+    const s = clamp(o.s == null ? 0.5 : o.s, 0.02, 0.5);
+    const bend = o.bend || null;
+    const vibHz = o.vibHz || 0, vibDepth = o.vibDepth || 0, vibDelay = o.vibDelay || 0;
+    let vibPhase = 0;
+    for (let i = 0; i < len; i++) {
+      if (i < excLen) { y[i] = exc2[i]; continue; }
+      const t = i / sr;
+      let fNow = freq;
+      if (bend) fNow *= Math.pow(2, bend(t) / 12);
+      if (vibDepth > 0) {
+        const vd = vibDepth * clamp((t - vibDelay) / 0.55, 0, 1);
+        vibPhase += (2 * Math.PI * vibHz) / sr;
+        fNow *= 1 + vd * Math.sin(vibPhase);
+      }
+      const D = Math.max(1.5, sr / fNow - 0.5);
+      const p1 = i - D;
+      const i1 = Math.floor(p1);
+      const fr = p1 - i1;
+      const i1c = Math.max(0, Math.min(i - 1, i1));
+      const a = y[i1c] * (1 - fr) + y[Math.min(i - 1, i1c + 1)] * fr;
+      const b = (i1c > 0 ? y[i1c - 1] : 0) * (1 - fr) + y[i1c] * fr;
+      y[i] = ((1 - s) * a + s * b) * g;
+    }
+
+    // 4) 피크 정규화 + 꼬리 페이드아웃
+    let pk = 1e-6;
+    for (let i = 0; i < len; i++) { const v = Math.abs(y[i]); if (v > pk) pk = v; }
+    const norm = 0.92 / pk;
+    const fade = Math.min(Math.floor(sr * 0.25), Math.floor(len * 0.2));
+    for (let i = 0; i < len; i++) {
+      let v = y[i] * norm;
+      if (i > len - fade) v *= (len - i) / fade;
+      y[i] = v;
     }
     return buf;
   }
@@ -1294,6 +1447,23 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
       return target;
     };
 
+    // v4 — 물리 모델링 공용 재료 (숨결·송진·말렛 노이즈) · Karplus-Strong 버퍼 캐시
+    const noiseKit = {
+      pink: makeNoiseBuffer(ctx, 12, 'pink'),
+      brown: makeNoiseBuffer(ctx, 10, 'brown'),
+      white: makeNoiseBuffer(ctx, 8, 'white')
+    };
+    const ksCache = new Map();
+    function ksBuffer(key, opts) {
+      let b = ksCache.get(key);
+      if (!b) {
+        b = makeKSBuffer(ctx, opts);
+        if (ksCache.size >= 56) ksCache.clear();
+        ksCache.set(key, b);
+      }
+      return b;
+    }
+
     function chordNotesFor(deg) {
       const ivs = p.mood.intervals;
       const n = ivs.length;
@@ -1307,7 +1477,7 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
 
     // Continuous organic wind / air bed with dual slow gust LFOs (자연음 보컬층)
     const windNoise = register(ctx.createBufferSource());
-    windNoise.buffer = makeNoiseBuffer(ctx, 12, 'pink');
+    windNoise.buffer = noiseKit.pink;
     windNoise.loop = true;
     const windFilter = ctx.createBiquadFilter();
     windFilter.type = 'bandpass';
@@ -1338,7 +1508,7 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     // Rain / snow weather layer
     if (p.weather.id === 'rain' || p.weather.id === 'snow') {
       const wSrc = register(ctx.createBufferSource());
-      wSrc.buffer = makeNoiseBuffer(ctx, 10, p.weather.id === 'rain' ? 'pink' : 'brown');
+      wSrc.buffer = p.weather.id === 'rain' ? noiseKit.pink : noiseKit.brown;
       wSrc.loop = true;
       const wf = ctx.createBiquadFilter();
       wf.type = 'lowpass';
@@ -1354,7 +1524,7 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     // Day-specific nature vocal layer (자연음 보컬층)
     if (p.day.id === 'tue') {
       const rumble = register(ctx.createBufferSource());
-      rumble.buffer = makeNoiseBuffer(ctx, 10, 'brown');
+      rumble.buffer = noiseKit.brown;
       rumble.loop = true;
       const rf = ctx.createBiquadFilter();
       rf.type = 'bandpass';
@@ -1373,7 +1543,7 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     if (p.day.id === 'wed') {
       [-0.45, 0.45].forEach((pan, i) => {
         const water = register(ctx.createBufferSource());
-        water.buffer = makeNoiseBuffer(ctx, 11, 'pink');
+        water.buffer = noiseKit.pink;
         water.loop = true;
         const wf = ctx.createBiquadFilter();
         wf.type = 'bandpass';
@@ -1397,35 +1567,110 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
       earth.start(now);
     }
 
-    // Evolving harmonic pad / cello chord voices (바닥 드론 · 패드층)
+    // Evolving harmonic pad / cello chord voices (바닥 드론 · 패드층) — v4: 활 압력 · 송진 마찰 · 몸통 포먼트
     function triggerChordPad(t, deg, dur, ar) {
       const hasCello = p.insts.includes('cello_drone');
       const hasPad = p.insts.includes('pad');
       if (!hasCello && !hasPad) return;
       const chord = chordNotesFor(deg);
-      const notes = hasCello ? [chord[0] - 12, chord[2] - 12] : chord.slice();
       const cut = p.cutoffHz * ar.f;
-      notes.forEach((semi, idx) => {
-        const freq = midiToFreq(p.rootMidi + semi + (hasPad && idx === 0 ? -12 : 0), p.tuning);
-        [-0.0022, 0.0022].forEach((det, dIdx) => {
-          const osc = ctx.createOscillator();
-          osc.type = hasCello && idx < 2 ? 'sawtooth' : 'triangle';
-          osc.frequency.value = freq * (1 + det);
-          const f = ctx.createBiquadFilter();
-          f.type = 'lowpass';
-          f.frequency.setValueAtTime(Math.min(cut, 520), t);
-          f.frequency.linearRampToValueAtTime(Math.min(cut, hasCello ? 680 : 1280), t + dur * 0.45);
-          f.frequency.linearRampToValueAtTime(Math.min(cut, 480), t + dur);
-          const g = ctx.createGain();
-          const peak = ((hasCello ? 0.032 : 0.026) / notes.length) * ar.g;
-          g.gain.setValueAtTime(0.0001, t);
-          g.gain.linearRampToValueAtTime(peak, t + Math.min(4.2, dur * 0.30));
-          g.gain.setValueAtTime(peak * 0.9, t + Math.max(4.5, dur * 0.68));
-          g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 2.8);
-          osc.connect(f); f.connect(g); g.connect(makePanner((idx % 2 === 0 ? -0.35 : 0.35) + (dIdx === 0 ? -0.15 : 0.15), droneBus));
-          osc.start(t); osc.stop(t + dur + 3.0);
+
+      if (hasCello) {
+        // v4 — 저음 첼로 드론: 3중 미세 디튠 활 · 느린 활 압력 · 송진 공기 · 오동/단풍 몸통 포먼트
+        const notes = [chord[0] - 12, chord[2] - 12];
+        notes.forEach((semi, idx) => {
+          const freq = midiToFreq(p.rootMidi + semi, p.tuning);
+          const endT = t + dur + 2.8;
+
+          // 3개로 미세하게 어긋난 활현 (2개 이상 디튠)
+          const dets = idx === 0 ? [-0.0042, 0.0013, 0.0038] : [-0.0031, 0.0019, 0.0047];
+          const oscMix = ctx.createGain();
+          dets.forEach((det, dIdx) => {
+            const osc = ctx.createOscillator();
+            osc.type = dIdx === 1 ? 'triangle' : 'sawtooth';
+            osc.frequency.value = freq * (1 + det + (rng() - 0.5) * 0.0004);
+            const og = ctx.createGain();
+            og.gain.value = dIdx === 1 ? 0.55 : 0.34;
+            osc.connect(og); og.connect(oscMix);
+            osc.start(t); osc.stop(endT + 0.3);
+          });
+
+          // 활 압력 — 느리고 서로소에 가까운 주기로 부풀고 가라앉는다
+          const bowLfo = ctx.createOscillator();
+          bowLfo.frequency.value = (idx === 0 ? 0.071 : 0.093) + rng() * 0.012;
+          const bowLfoG = ctx.createGain(); bowLfoG.gain.value = 0.14;
+          const bowMod = ctx.createGain(); bowMod.gain.value = 1;
+          bowLfo.connect(bowLfoG); bowLfoG.connect(bowMod.gain);
+          bowLfo.start(t); bowLfo.stop(endT + 0.3);
+
+          // 몸통 포먼트 EQ — 180~250Hz · 450~600Hz 부근의 따뜻한 공명
+          const bodyLow = ctx.createBiquadFilter();
+          bodyLow.type = 'peaking'; bodyLow.frequency.value = 208; bodyLow.Q.value = 1.1; bodyLow.gain.value = 2.8;
+          const bodyMid = ctx.createBiquadFilter();
+          bodyMid.type = 'peaking'; bodyMid.frequency.value = 520; bodyMid.Q.value = 1.25; bodyMid.gain.value = 1.9;
+
+          // 활 압력에 따라 호흡하는 저역 통과 필터
+          const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.9;
+          f.frequency.setValueAtTime(Math.min(cut, 500), t);
+          f.frequency.linearRampToValueAtTime(Math.min(cut, 720), t + dur * 0.45);
+          f.frequency.linearRampToValueAtTime(Math.min(cut, 470), t + dur);
+          const pressLfo = ctx.createOscillator();
+          pressLfo.frequency.value = (idx === 0 ? 0.053 : 0.067) + rng() * 0.008;
+          const pressLfoG = ctx.createGain(); pressLfoG.gain.value = Math.min(cut, 620) * 0.16;
+          pressLfo.connect(pressLfoG); pressLfoG.connect(f.frequency);
+          pressLfo.start(t); pressLfo.stop(endT + 0.3);
+
+          // 포락선 (천천히 피어나 길게 머물다 사라짐)
+          const voiceGain = ctx.createGain();
+          const peak = (0.046 / notes.length) * ar.g;
+          voiceGain.gain.setValueAtTime(0.0001, t);
+          voiceGain.gain.linearRampToValueAtTime(peak, t + Math.min(4.2, dur * 0.30));
+          voiceGain.gain.setValueAtTime(peak * 0.9, t + Math.max(4.5, dur * 0.68));
+          voiceGain.gain.exponentialRampToValueAtTime(0.0001, endT);
+
+          // 송진 마찰 공기 소리 — 아주 미세한 밴드패스 노이즈
+          const ros = ctx.createBufferSource(); ros.buffer = noiseKit.pink; ros.loop = true;
+          const rosF = ctx.createBiquadFilter(); rosF.type = 'bandpass';
+          rosF.frequency.value = 1150 + idx * 240; rosF.Q.value = 0.75;
+          const rosG = ctx.createGain();
+          const rosPeak = 0.011 * ar.g;
+          rosG.gain.setValueAtTime(0.0001, t);
+          rosG.gain.linearRampToValueAtTime(rosPeak, t + Math.min(4.2, dur * 0.30));
+          rosG.gain.setValueAtTime(rosPeak * 0.85, t + Math.max(4.5, dur * 0.68));
+          rosG.gain.exponentialRampToValueAtTime(0.0001, endT);
+
+          oscMix.connect(f);
+          ros.connect(rosF); rosF.connect(rosG); rosG.connect(bodyMid);
+          f.connect(bodyLow); bodyLow.connect(bodyMid);
+          bodyMid.connect(bowMod); bowMod.connect(voiceGain);
+          voiceGain.connect(makePanner((idx === 0 ? -0.32 : 0.32) + (rng() - 0.5) * 0.12, droneBus));
+          ros.start(t, rng() * 6); ros.stop(endT + 0.3);
         });
-      });
+      } else {
+        // 얇은 공기 패드 — 기존 결을 유지하며 미세 디튠만 조금 더 유기적으로
+        chord.forEach((semi, idx) => {
+          const freq = midiToFreq(p.rootMidi + semi + (idx === 0 ? -12 : 0), p.tuning);
+          [-0.0022, 0.0022].forEach((det, dIdx) => {
+            const osc = ctx.createOscillator();
+            osc.type = 'triangle';
+            osc.frequency.value = freq * (1 + det + (rng() - 0.5) * 0.0006);
+            const f = ctx.createBiquadFilter();
+            f.type = 'lowpass';
+            f.frequency.setValueAtTime(Math.min(cut, 520), t);
+            f.frequency.linearRampToValueAtTime(Math.min(cut, 1280), t + dur * 0.45);
+            f.frequency.linearRampToValueAtTime(Math.min(cut, 480), t + dur);
+            const g = ctx.createGain();
+            const peak = (0.026 / chord.length) * ar.g;
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(peak, t + Math.min(4.2, dur * 0.30));
+            g.gain.setValueAtTime(peak * 0.9, t + Math.max(4.5, dur * 0.68));
+            g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 2.8);
+            osc.connect(f); f.connect(g);
+            g.connect(makePanner((idx % 2 === 0 ? -0.35 : 0.35) + (dIdx === 0 ? -0.15 : 0.15), droneBus));
+            osc.start(t); osc.stop(t + dur + 3.0);
+          });
+        });
+      }
     }
 
     // Helper: schedule a stereo organic ember pop / soft wood settle
@@ -1466,127 +1711,237 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
       osc.start(t); osc.stop(t + 0.32);
     }
 
-    // Helper: richer 3-layer instrument voices with stereo field & velocity
+    // Helper: v4 물리 모델링 악기 보이스 (스테레오 필드 · 벨로시티)
     function triggerNote(t, inst, midi, vel = 1.0, bus) {
       const freq = midiToFreq(midi, p.tuning);
-      const panPos = Math.max(-0.65, Math.min(0.65, (midi - p.rootMidi - 6) * 0.045 + (rng() - 0.5) * 0.18));
+      const sr = ctx.sampleRate;
+      const isPiano = inst === 'felt_piano';
+      // v4 — 펠트 피아노는 건반 위치가 그대로 스테레오에 놓인다 (저음 왼쪽 · 고음 오른쪽)
+      const panPos = isPiano
+        ? clamp((midi - 54) * 0.024, -0.52, 0.52) + (rng() - 0.5) * 0.04
+        : Math.max(-0.65, Math.min(0.65, (midi - p.rootMidi - 6) * 0.045 + (rng() - 0.5) * 0.18));
       const out = makePanner(panPos, bus || leadBus);
 
       if (inst === 'felt_piano') {
-        const o1 = ctx.createOscillator(); o1.type = 'triangle'; o1.frequency.value = freq;
-        const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = freq * 2.0015;
-        const o3 = ctx.createOscillator(); o3.type = 'sine'; o3.frequency.value = freq * 3.003;
-        const f = ctx.createBiquadFilter(); f.type = 'lowpass';
-        f.frequency.setValueAtTime(Math.min(p.cutoffHz * 1.45, 2200), t);
-        f.frequency.exponentialRampToValueAtTime(Math.max(360, p.cutoffHz * 0.65), t + 3.2);
-        const g = ctx.createGain();
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.linearRampToValueAtTime(0.28 * vel, t + 0.028);
-        g.gain.exponentialRampToValueAtTime(0.08 * vel, t + 0.9);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 5.6);
-        const g2 = ctx.createGain(); g2.gain.value = 0.28;
-        const g3 = ctx.createGain(); g3.gain.value = 0.08;
-        o1.connect(f); o2.connect(g2); g2.connect(f); o3.connect(g3); g3.connect(f);
-        f.connect(g); g.connect(out);
-        o1.start(t); o2.start(t); o3.start(t);
-        o1.stop(t + 5.8); o2.stop(t + 5.8); o3.stop(t + 5.8);
-
-        // Soft wooden felt-hammer transient
-        const hLen = Math.floor(ctx.sampleRate * 0.032);
-        const hBuf = ctx.createBuffer(1, hLen, ctx.sampleRate);
-        const hd = hBuf.getChannelData(0);
-        for (let i = 0; i < hLen; i++) hd[i] = (rng() * 2 - 1) * Math.exp(-i / (hLen * 0.22));
-        const hs = ctx.createBufferSource(); hs.buffer = hBuf;
-        const hf = ctx.createBiquadFilter(); hf.type = 'lowpass'; hf.frequency.value = 620;
-        const hg = ctx.createGain(); hg.gain.value = 0.085 * vel;
-        hs.connect(hf); hf.connect(hg); hg.connect(out);
-        hs.start(t);
+        // v4 — 펠트 피아노: 비조화 배음 + 건반별 감쇠 + 해머 멍음 + 공명현 꼬리
+        const reg = clamp((midi - 36) / 48, 0, 1);              // 0 낮은 건반 · 1 높은 건반
+        const inharm = 0.000035 + reg * reg * 0.00115;           // 현의 비조화성 (높은 배음이 살짝 올라간다)
+        const baseT60 = 8.2 - reg * 5.9;                         // 저음은 길게 · 고음은 짧게
+        const toneBright = clamp(p.cutoffHz / 1000, 0.45, 2.6);
+        const fund = 0.175 * vel;
+        for (let n = 1; n <= 8; n++) {
+          const ratio = n * Math.sqrt(1 + inharm * n * n);
+          const fN = freq * ratio;
+          if (fN > 6200) break;
+          let amp = fund / Math.pow(n, 1.32);
+          amp *= Math.exp(-(ratio - 1) / (2.4 * toneBright));
+          if (n % 2 === 0) amp *= 0.84;                          // 펠트의 부드러운 짝수 배음
+          const t60n = baseT60 / (1 + (n - 1) * 0.52);
+          const atk = 0.013 + n * 0.0035;
+          const endT = t + atk + Math.max(0.6, t60n);
+          const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = fN;
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(amp, t + atk);
+          g.gain.exponentialRampToValueAtTime(amp * 0.40, t + atk + 0.55);
+          g.gain.exponentialRampToValueAtTime(0.0001, endT);
+          o.connect(g); g.connect(out);
+          o.start(t); o.stop(endT + 0.04);
+        }
+        // 해머가 펠트에 닿는 아주 은은한 저역 멍음(thump)
+        const thump = ctx.createOscillator(); thump.type = 'sine';
+        thump.frequency.setValueAtTime(96 - reg * 32, t);
+        thump.frequency.exponentialRampToValueAtTime(56 - reg * 14, t + 0.08);
+        const tg = ctx.createGain();
+        tg.gain.setValueAtTime(0.0001, t);
+        tg.gain.linearRampToValueAtTime(0.042 * vel, t + 0.006);
+        tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+        thump.connect(tg); tg.connect(out);
+        thump.start(t); thump.stop(t + 0.16);
+        // 펠트 접촉 잔향 (짧은 저역 통과 노이즈)
+        const fLen = Math.max(1, Math.floor(sr * 0.055));
+        const fBuf = ctx.createBuffer(1, fLen, sr);
+        const fd = fBuf.getChannelData(0);
+        for (let i = 0; i < fLen; i++) fd[i] = (rng() * 2 - 1) * Math.exp(-i / (fLen * 0.28));
+        const fs = ctx.createBufferSource(); fs.buffer = fBuf;
+        const ff = ctx.createBiquadFilter(); ff.type = 'lowpass'; ff.frequency.value = 520 + (1 - reg) * 180;
+        const fg = ctx.createGain(); fg.gain.value = 0.038 * vel;
+        fs.connect(ff); ff.connect(fg); fg.connect(out);
+        fs.start(t);
+        // 미세 공명현(sympathetic) 꼬리 — 옥타브·십이도가 천천히 피어오른다
+        [[2.002, 0.011], [3.004, 0.0048]].forEach((pair, si) => {
+          const so = ctx.createOscillator(); so.type = 'sine';
+          so.frequency.value = freq * pair[0] * (si === 0 ? 0.9993 : 1.0007);
+          const sg = ctx.createGain();
+          const endT = t + 5.4 + baseT60 * 0.6;
+          sg.gain.setValueAtTime(0.0001, t);
+          sg.gain.linearRampToValueAtTime(pair[1] * vel, t + 0.3 + si * 0.22);
+          sg.gain.exponentialRampToValueAtTime(0.0001, endT);
+          so.connect(sg); sg.connect(out);
+          so.start(t); so.stop(endT + 0.05);
+        });
       } else if (inst === 'singing_bowl') {
-        [1, 1.0032, 2.756, 5.404].forEach((part, idx) => {
-          const o = ctx.createOscillator(); o.type = 'sine';
-          o.frequency.value = freq * part;
-          const g = ctx.createGain();
-          g.gain.setValueAtTime(0.0001, t);
-          g.gain.linearRampToValueAtTime([0.095, 0.085, 0.028, 0.011][idx] * vel, t + 0.42);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + 9.4 - idx * 1.3);
-          o.connect(g); g.connect(out);
-          o.start(t); o.stop(t + 9.8);
+        // v4 — 모달 금속 공명: 비정수 배음 · 파셜별 감쇠 · 느린 비트 더블 디튠 · 나무 말렛 어택
+        const ratios = [1.00, 2.71, 5.04, 7.62];
+        const gains = [0.108, 0.047, 0.020, 0.0092];
+        const t60s = [12.6, 8.4, 5.0, 2.9];
+        const baseBeat = 0.42 + rng() * 1.25;                   // 0.4~1.7 Hz 아주 느린 두드림
+        const bowlDetune = 1 + (rng() - 0.5) * 0.0022;
+        ratios.forEach((r, idx) => {
+          const fPart = freq * r * bowlDetune * (1 + (rng() - 0.5) * 0.0015);
+          if (fPart > 14500) return;
+          const beat = baseBeat * (0.82 + idx * 0.12);
+          const atk = 0.22 + idx * 0.06;
+          const endT = t + atk + t60s[idx];
+          [-0.5, 0.5].forEach(side => {
+            const o = ctx.createOscillator(); o.type = 'sine';
+            o.frequency.value = fPart + side * beat;
+            const g = ctx.createGain();
+            const lvl = gains[idx] * 0.56 * vel;
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(lvl, t + atk);
+            g.gain.exponentialRampToValueAtTime(0.0001, endT);
+            o.connect(g); g.connect(out);
+            o.start(t); o.stop(endT + 0.05);
+          });
         });
+        // 부드러운 나무·펠트 말렛 어택 노이즈 (아주 작게)
+        const mLen = Math.max(1, Math.floor(sr * 0.085));
+        const mBuf = ctx.createBuffer(1, mLen, sr);
+        const md = mBuf.getChannelData(0);
+        for (let i = 0; i < mLen; i++) md[i] = (rng() * 2 - 1) * Math.exp(-i / (mLen * 0.30));
+        const ms = ctx.createBufferSource(); ms.buffer = mBuf;
+        const mf = ctx.createBiquadFilter(); mf.type = 'bandpass';
+        mf.frequency.value = 480 + rng() * 420; mf.Q.value = 0.85;
+        const mlp = ctx.createBiquadFilter(); mlp.type = 'lowpass'; mlp.frequency.value = 2200;
+        const mg = ctx.createGain(); mg.gain.value = 0.034 * vel;
+        ms.connect(mf); mf.connect(mlp); mlp.connect(mg); mg.connect(out);
+        ms.start(t);
       } else if (inst === 'harp') {
-        const o1 = ctx.createOscillator(); o1.type = 'triangle'; o1.frequency.value = freq * 2;
-        const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = freq * 4.004;
-        const f = ctx.createBiquadFilter(); f.type = 'lowpass';
-        f.frequency.setValueAtTime(2800, t);
-        f.frequency.exponentialRampToValueAtTime(620, t + 2.4);
-        const g = ctx.createGain();
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.linearRampToValueAtTime(0.11 * vel, t + 0.016);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 3.8);
-        const g2 = ctx.createGain(); g2.gain.value = 0.22;
-        o1.connect(f); o2.connect(g2); g2.connect(f); f.connect(g); g.connect(out);
-        o1.start(t); o2.start(t); o1.stop(t + 4.0); o2.stop(t + 4.0);
-      } else if (inst === 'flute') {
-        const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = freq * 2;
-        const vib = ctx.createOscillator(); vib.frequency.value = 4.1;
-        const vg = ctx.createGain(); vg.gain.value = freq * 0.008;
-        vib.connect(vg); vg.connect(o.frequency);
-        const g = ctx.createGain();
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.linearRampToValueAtTime(0.082 * vel, t + 1.05);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 4.8);
-        o.connect(g); g.connect(out);
-        vib.start(t); o.start(t); vib.stop(t + 5.0); o.stop(t + 5.0);
-      } else if (inst === 'harp_harm') {
-        // v3 보조 공명 — 하프 하모닉스: 맑은 배음만 남긴 먼 하프
-        [1, 2.002, 3.006].forEach((part, idx) => {
-          const o = ctx.createOscillator(); o.type = 'sine';
-          o.frequency.value = freq * part;
-          const g = ctx.createGain();
-          g.gain.setValueAtTime(0.0001, t);
-          g.gain.linearRampToValueAtTime([0.075, 0.032, 0.014][idx] * vel, t + 0.03);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + 4.6 - idx * 0.8);
-          o.connect(g); g.connect(out);
-          o.start(t); o.stop(t + 4.8);
+        // v4 — Karplus-Strong 먼 하프: 맑은 플럭 위치 · 긴 고역 잔향
+        const hFreq = freq * 2;
+        const variant = rng() < 0.5 ? 0 : 1;
+        const t60 = clamp(5.8 - (midi - 48) * 0.038, 3.2, 5.8);
+        const buf = ksBuffer('harp|' + Math.round(hFreq * 100) + '|' + variant, {
+          freq: hFreq, dur: Math.min(4.9, t60 + 0.3), t60, s: 0.32, bright: 0.88,
+          pluckPos: 0.29, seed: hashSeed(101, Math.round(hFreq), variant)
         });
-      } else if (inst === 'gayageum') {
-        // v3 보조 공명 — 가야금 잔향: 방현(아래로 감기는 농현) + 긴 여운
-        const o1 = ctx.createOscillator(); o1.type = 'sawtooth';
-        o1.frequency.setValueAtTime(freq * 1.035, t);
-        o1.frequency.exponentialRampToValueAtTime(freq, t + 0.11);
-        const o2 = ctx.createOscillator(); o2.type = 'triangle'; o2.frequency.value = freq * 2.004;
-        const vib = ctx.createOscillator(); vib.frequency.value = 5.4;
-        const vg = ctx.createGain(); vg.gain.value = freq * 0.011;
-        vib.connect(vg); vg.connect(o1.frequency);
-        const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 1.4;
-        f.frequency.setValueAtTime(3200, t);
-        f.frequency.exponentialRampToValueAtTime(700, t + 2.8);
+        const src = ctx.createBufferSource(); src.buffer = buf;
+        const g = ctx.createGain(); g.gain.value = 0.145 * vel;
+        const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 90; hp.Q.value = 0.5;
+        src.connect(hp); hp.connect(g); g.connect(out);
+        src.start(t); src.stop(t + buf.duration + 0.05);
+      } else if (inst === 'flute') {
+        // v4 — 대금: 밴드패스 숨소리 · 청 떨림 · 글라이드 · 숨 압력 · 지연 비브라토
+        const baseF = freq * 2;
+        const glideFrom = baseF * (0.93 + rng() * 0.035);
+        const glideT = 0.11 + rng() * 0.05;
+        const o = ctx.createOscillator(); o.type = 'sine';
+        o.frequency.setValueAtTime(glideFrom, t);
+        o.frequency.exponentialRampToValueAtTime(baseF, t + glideT);
+        // 관의 따뜻한 2배음
+        const o2 = ctx.createOscillator(); o2.type = 'sine';
+        o2.frequency.setValueAtTime(glideFrom * 2.002, t);
+        o2.frequency.exponentialRampToValueAtTime(baseF * 2.002, t + glideT);
+        const o2g = ctx.createGain(); o2g.gain.value = 0.16;
+        // 지연 비브라토 — 음이 안정된 뒤 천천히 퍼진다
+        const vib = ctx.createOscillator(); vib.frequency.value = 4.0 + rng() * 0.8;
+        const vg = ctx.createGain();
+        vg.gain.setValueAtTime(0, t);
+        vg.gain.setValueAtTime(0, t + 0.65);
+        vg.gain.linearRampToValueAtTime(baseF * 0.0075, t + 1.9);
+        vib.connect(vg); vg.connect(o.frequency);
+        // 숨 압력 표현 포락선 + 미세한 압력 물결
         const g = ctx.createGain();
         g.gain.setValueAtTime(0.0001, t);
-        g.gain.linearRampToValueAtTime(0.15 * vel, t + 0.012);
-        g.gain.exponentialRampToValueAtTime(0.05 * vel, t + 0.5);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 5.2);
-        const g2 = ctx.createGain(); g2.gain.value = 0.32;
-        o1.connect(f); o2.connect(g2); g2.connect(f); f.connect(g); g.connect(out);
-        // soft plectrum transient
-        const pLen = Math.floor(ctx.sampleRate * 0.02);
-        const pBuf = ctx.createBuffer(1, pLen, ctx.sampleRate);
+        g.gain.linearRampToValueAtTime(0.095 * vel, t + 0.5);
+        g.gain.linearRampToValueAtTime(0.072 * vel, t + 1.45);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 4.9);
+        const gMod = ctx.createGain(); gMod.gain.value = 1;
+        const press = ctx.createOscillator(); press.frequency.value = 0.21 + rng() * 0.17;
+        const pg = ctx.createGain(); pg.gain.value = 0.11;
+        press.connect(pg); pg.connect(gMod.gain);
+        o.connect(g); o2.connect(o2g); o2g.connect(g); g.connect(gMod); gMod.connect(out);
+        // 밴드패스 숨소리
+        const bSrc = ctx.createBufferSource(); bSrc.buffer = noiseKit.pink; bSrc.loop = true;
+        const bf = ctx.createBiquadFilter(); bf.type = 'bandpass';
+        bf.frequency.value = clamp(baseF * 2.0, 750, 3600); bf.Q.value = 0.75;
+        const bf2 = ctx.createBiquadFilter(); bf2.type = 'lowpass'; bf2.frequency.value = 5200; bf2.Q.value = 0.4;
+        const bg = ctx.createGain();
+        bg.gain.setValueAtTime(0.0001, t);
+        bg.gain.linearRampToValueAtTime(0.026 * vel, t + 0.42);
+        bg.gain.linearRampToValueAtTime(0.013 * vel, t + 1.6);
+        bg.gain.exponentialRampToValueAtTime(0.0001, t + 4.6);
+        bSrc.connect(bf); bf.connect(bf2); bf2.connect(bg); bg.connect(out);
+        // 청(대나무 막) 떨림 — 좁은 밴드의 아주 미세하고 따뜻한 떨림
+        const cSrc = ctx.createBufferSource(); cSrc.buffer = noiseKit.white; cSrc.loop = true;
+        const cf = ctx.createBiquadFilter(); cf.type = 'bandpass';
+        cf.frequency.value = 2700 + rng() * 500; cf.Q.value = 2.6;
+        const cg = ctx.createGain(); cg.gain.value = 0.34;
+        const trem = ctx.createOscillator(); trem.frequency.value = 3.1 + rng() * 0.7;
+        const tg = ctx.createGain(); tg.gain.value = 0.10;
+        trem.connect(tg); tg.connect(cg.gain);
+        cSrc.connect(cf); cf.connect(cg); cg.connect(bg);
+        const stopT = t + 5.0;
+        o.start(t); o2.start(t); vib.start(t); press.start(t);
+        bSrc.start(t, rng() * 5.5); cSrc.start(t, rng() * 3.8); trem.start(t);
+        o.stop(stopT); o2.stop(stopT); vib.stop(stopT); press.stop(stopT);
+        bSrc.stop(stopT); cSrc.stop(stopT); trem.stop(stopT);
+      } else if (inst === 'harp_harm') {
+        // v4 — Karplus-Strong 하프 하모닉스: 옥타브 배음을 겹친 맑은 유리 같은 현
+        const variant = rng() < 0.5 ? 0 : 1;
+        const baseBuf = ksBuffer('harp_harm|' + Math.round(freq * 100) + '|' + variant, {
+          freq, dur: 4.6, t60: 4.8, s: 0.24, bright: 0.95, pluckPos: 0.30,
+          seed: hashSeed(211, Math.round(freq), variant)
+        });
+        const octBuf = ksBuffer('harp_harm_oct|' + Math.round(freq * 100) + '|0', {
+          freq: freq * 2, dur: 3.5, t60: 3.2, s: 0.22, bright: 0.95, pluckPos: 0.37,
+          seed: hashSeed(223, Math.round(freq), 5)
+        });
+        const s1 = ctx.createBufferSource(); s1.buffer = baseBuf;
+        const g1 = ctx.createGain(); g1.gain.value = 0.125 * vel;
+        const s2 = ctx.createBufferSource(); s2.buffer = octBuf;
+        const g2 = ctx.createGain(); g2.gain.value = 0.052 * vel;
+        s1.connect(g1); g1.connect(out); s2.connect(g2); g2.connect(out);
+        s1.start(t); s2.start(t + 0.004);
+        s1.stop(t + baseBuf.duration + 0.05); s2.stop(t + octBuf.duration + 0.05);
+      } else if (inst === 'gayageum') {
+        // v4 — Karplus-Strong 가야금: 명주실 뜯음 · 실제 농현(피치 굽이) · 오동나무 몸통 포먼트
+        const variant = rng() < 0.5 ? 0 : 1;
+        const buf = ksBuffer('gayageum|' + Math.round(freq * 100) + '|' + variant, {
+          freq, dur: 5.6, t60: clamp(5.4 - (midi - 48) * 0.03, 3.2, 5.4),
+          s: 0.40, bright: 0.52, pluckPos: 0.22,
+          seed: hashSeed(307, Math.round(freq), variant),
+          bend: (tt) => 0.62 * Math.exp(-tt / 0.10) - 0.10 * Math.exp(-tt / 0.55),
+          vibHz: 5.3, vibDepth: 0.0085, vibDelay: 0.14
+        });
+        const src = ctx.createBufferSource(); src.buffer = buf;
+        const bodyLo = ctx.createBiquadFilter();
+        bodyLo.type = 'peaking'; bodyLo.frequency.value = 285; bodyLo.Q.value = 1.15; bodyLo.gain.value = 3.4;
+        const bodyHi = ctx.createBiquadFilter();
+        bodyHi.type = 'peaking'; bodyHi.frequency.value = 760; bodyHi.Q.value = 1.45; bodyHi.gain.value = 2.4;
+        const g = ctx.createGain(); g.gain.value = 0.16 * vel;
+        src.connect(bodyLo); bodyLo.connect(bodyHi); bodyHi.connect(g); g.connect(out);
+        src.start(t); src.stop(t + buf.duration + 0.05);
+        // 명주실·손가락 뜯음 노이즈 (아주 짧은 밴드패스)
+        const pLen = Math.max(1, Math.floor(sr * 0.03));
+        const pBuf = ctx.createBuffer(1, pLen, sr);
         const pd = pBuf.getChannelData(0);
-        for (let i = 0; i < pLen; i++) pd[i] = (rng() * 2 - 1) * Math.exp(-i / (pLen * 0.25));
+        for (let i = 0; i < pLen; i++) pd[i] = (rng() * 2 - 1) * Math.exp(-i / (pLen * 0.22));
         const ps = ctx.createBufferSource(); ps.buffer = pBuf;
         const pf = ctx.createBiquadFilter(); pf.type = 'bandpass';
-        pf.frequency.value = Math.min(6000, freq * 4); pf.Q.value = 1.2;
-        const pg = ctx.createGain(); pg.gain.value = 0.05 * vel;
-        ps.connect(pf); pf.connect(pg); pg.connect(out);
+        pf.frequency.value = clamp(freq * 3.2, 700, 3400); pf.Q.value = 1.1;
+        const pg = ctx.createGain(); pg.gain.value = 0.055 * vel;
+        ps.connect(pf); pf.connect(pg); pg.connect(bodyHi);
         ps.start(t);
-        vib.start(t); o1.start(t); o2.start(t);
-        vib.stop(t + 5.4); o1.stop(t + 5.4); o2.stop(t + 5.4);
       }
     }
 
-    // v3 — 코드 진행을 시간에 따라(수면형은 점점 느려지도록) 이어서 예약
+    // v4 — 코드 진행: 서로소에 가까운 비율로 주기가 살짝씩 어긋나 긴 시간에도 같은 겹침이 반복되지 않는다
     const chordSegs = [];
     let nextChordStart = now;
     let chordIdx = 0;
+    const CHORD_DRIFT = [1.0, 1.0714, 0.9375, 1.0556, 0.9, 1.037];
 
     function ensureChords(endTime) {
       let guard = 0;
@@ -1594,7 +1949,8 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
         guard++;
         const ar = arcAt(p, nextChordStart - epoch, isLive, durationSec);
         const bpmHere = p.bpm * ar.b;
-        const cycleSec = Math.max(9, (60 / bpmHere) * 12);
+        const drift = CHORD_DRIFT[chordIdx % CHORD_DRIFT.length];
+        const cycleSec = Math.max(9, (60 / bpmHere) * 12) * drift;
         const deg = p.mood.prog[chordIdx % p.mood.prog.length];
         chordSegs.push({ start: nextChordStart, end: nextChordStart + cycleSec, deg });
         triggerChordPad(nextChordStart, deg, cycleSec, ar);
@@ -1633,27 +1989,36 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
         }
       }
 
-      // v3 보조 공명 악기 — 여백 포인트에 간헐적으로 부드럽게 울림
+      // v4 보조 공명 악기 — 서로소에 가까운 비대칭 간격으로 어긋나 흐르는 공명 (반복감 최소화)
       if (p.aux !== 'none' && p.auxVol > 0) {
-        for (let t = startTime; t < endTime; t += 0.25) {
-          if (rng() < 0.045) {
-            const cn = chordNotesFor(chordAt(t));
-            const ar = arcAt(p, t - epoch, isLive, durationSec);
-            const iv = cn[Math.floor(rng() * cn.length)] + (rng() < 0.7 ? 12 : 24);
-            const auxVel = (0.55 + rng() * 0.30) * ar.g;
-            triggerNote(t + rng() * 0.25, p.aux, p.rootMidi + iv, auxVel, auxBus);
-          }
+        const PRIME_AUX = [4.7, 7.3, 5.9, 8.5, 4.3, 7.0];
+        let at = startTime + 0.6 + rng() * 2.4;
+        let aIdx = Math.floor(rng() * PRIME_AUX.length);
+        let guard = 0;
+        while (at < endTime && guard < 400) {
+          guard++;
+          const ar = arcAt(p, at - epoch, isLive, durationSec);
+          const cn = chordNotesFor(chordAt(at));
+          const iv = cn[Math.floor(rng() * cn.length)] + (rng() < 0.7 ? 12 : 24);
+          const auxVel = (0.55 + rng() * 0.30) * ar.g;
+          triggerNote(at, p.aux, p.rootMidi + iv, auxVel, auxBus);
+          at += PRIME_AUX[aIdx % PRIME_AUX.length] * (0.84 + rng() * 0.32);
+          aIdx++;
         }
       }
 
-      // Breathing call-and-response melodic motifs (never flat random pings!)
+      // Breathing call-and-response melodic motifs — v4: 프레이즈 간격이 비정수(√2·√3·…) 비율로 어긋난다
       if (melodicInsts.length > 0 && p.leadVol > 0) {
+        const PHRASE_DRIFT = [1.0, 1.414, 0.866, 1.732, 0.793, 1.189];
         let t = startTime;
+        let phIdx = Math.floor((t - epoch) / 6.0) % PHRASE_DRIFT.length;
         while (t < endTime) {
           const ar = arcAt(p, t - epoch, isLive, durationSec);
           const bpmHere = p.bpm * ar.b;
           const beatSec = 60 / bpmHere;
-          const stepSec = beatSec * 2.2;
+          const drift = PHRASE_DRIFT[phIdx % PHRASE_DRIFT.length];
+          phIdx++;
+          const stepSec = beatSec * 2.2 * drift;
           const effSilence = clamp(p.silenceProb + ar.s, 0.06, 0.96);
           if (rng() < effSilence * 0.88) {
             t += stepSec * (1.2 + rng() * 1.4); // Wu-wei silence breath
@@ -1917,6 +2282,7 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
       <div class="ro-item"><span>3층 편곡 믹서</span><strong>주 ${Math.round(p.leadVol * 100)} · 공명 ${Math.round(p.auxVol * 100)} · 드론 ${Math.round(p.droneVol * 100)} · 자연 ${Math.round(p.natureVol * 100)}%</strong></div>
       <div class="ro-item"><span>씨앗 (Seed)</span><strong>${p.seed}${p.seedCustom ? ' · 직접' : ' · 자동'}</strong></div>
       <div class="ro-item"><span>공기감 마스터</span><strong>${p.masterAir ? 'ON · 150 +1.3 / 320 −0.8 / 10.5k +1.8 dB' : 'OFF'}</strong></div>
+      <div class="ro-version">엔진 v4 · 물리 모델링 — Karplus-Strong 현 · 모달 금속 공명 · 비대칭 루프</div>
     `;
   }
 
