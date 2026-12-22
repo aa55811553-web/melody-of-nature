@@ -1,5 +1,5 @@
-/* 무용함의 멜로디 — offline cache service worker (v5) */
-const CACHE_NAME = 'melody-of-nature-v5';
+/* 무용함의 멜로디 — offline cache service worker (v6) */
+const CACHE_NAME = 'melody-of-nature-v6';
 const ASSETS = [
   './',
   './index.html',
@@ -12,7 +12,7 @@ const ASSETS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      // cache: 'reload' — skip the browser's HTTP cache so installed phones get the new v5 bundle at once
+      // cache: 'reload' — skip the browser's HTTP cache so installed phones get the new v6 bundle at once
       .then((cache) => cache.addAll(ASSETS.map((url) => new Request(url, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
   );

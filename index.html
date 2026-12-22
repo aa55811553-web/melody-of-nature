@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ko" data-wide data-version="v5">
+<html lang="ko" data-wide data-version="v6">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="v5">
+<meta name="app-version" content="v6">
 <title>무용함의 멜로디</title>
 <meta name="theme-color" content="#181814">
 <meta name="color-scheme" content="dark light">
@@ -17,8 +17,9 @@
 <meta name="description" content="스스로 그러함 · 자연 보컬 명상 악기">
 
 <!--
-  무용함의 멜로디 — v5 (2026-12-22)
+  무용함의 멜로디 — v6 (2026-12-22)
   저작권 0% · 순수 Web Audio API 절차적 합성 · 무보컬 명상 악기
+  v6: 7요일 × 5층 자연 보컬 — 일·햇살 / 월·달빛 / 화·불 / 수·물 / 목·나무 / 금·공명 / 토·대지, 층마다 음색·대역·스테레오 패닝·여백·환경변수·3모드 연동 (createNatureBed + 요일별 이벤트 스케줄러)
   v5: 같은 씨앗·자연 변수 그대로, 용도 3모드(수면용·명상용·감상용) — 모드별 BPM·톤·리버브·여백·4채널 볼륨 프로필 · 재생 중 끊김 없는 실시간 전환 · WAV 저장·파일명 반영
   v4: 물리 모델링 음색 엔진 — Karplus-Strong 현(하프·하모닉스·가야금) · 모달 금속(싱잉볼) · 비조화 펠트 피아노 · 대금 숨결 · 첼로 활 질감 · 비대칭(서로소) 루프 · 목조 다실 리버브
   v3: 접히는 `세부 조율` 서랍 — 조성/음계/BPM/여백 밀도/곡 흐름(아크) · 3층 편곡 믹서 · 공간감/톤 · 씨앗(재현) · 공기감 마스터
@@ -703,6 +704,43 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
 @media (max-width: 360px) {
   .usage-btn { font-size: 0.86rem; }
 }
+/* v6 — 요일의 자연 보컬 5층 태그 */
+.day-layers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: -4px;
+}
+.layer-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px 3px 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--muted);
+  background: transparent;
+  white-space: nowrap;
+}
+.layer-tag .lt-n {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.62rem;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+@media (max-width: 430px) {
+  .layer-tag { font-size: 0.68rem; padding: 2px 8px 2px 3px; }
+}
 </style>
 </head>
 <body>
@@ -786,9 +824,10 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
   <section class="section">
     <div class="sec-head">
       <h2>요일의 자연 보컬</h2>
-      <span id="dayVoiceDesc">끊김 없는 모닥불·불씨 타닥임</span>
+      <span id="dayVoiceDesc">장작 중저음 · 잔불 타닥임 · 촛불 · 첼로 드론 · 잿빛</span>
     </div>
     <div class="day-grid" id="dayGrid"></div>
+    <div class="day-layers" id="dayLayers" aria-label="선택한 요일의 자연 보컬 5층"></div>
   </section>
 
   <!-- 3. 실시간 변수 (멜로디 변화) -->
@@ -834,7 +873,7 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
   <!-- 5. v3 세부 조율 서랍 (기본은 접힘) -->
   <details class="drawer" id="tuneDrawer">
     <summary>
-      <h2>세부 조율 <span class="ver-badge">v5 · 3모드</span></h2>
+      <h2>세부 조율 <span class="ver-badge">v6 · 3모드 · 7요일 5중</span></h2>
       <span class="drawer-hint"><span class="dh-text">조성 · 음계 · 믹서 · 공기감</span><span class="chev" aria-hidden="true">▾</span></span>
     </summary>
     <div class="drawer-body">
@@ -924,7 +963,7 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
             <input id="mixDrone" type="range" min="0" max="100" step="5" value="65">
           </div>
           <div class="slider-item">
-            <div class="slider-top"><label for="mixNature">자연음 (보컬층)</label><span class="s-val" id="mixNatureVal">70%</span></div>
+            <div class="slider-top"><label for="mixNature">자연 보컬 강도 (7요일 5층 합)</label><span class="s-val" id="mixNatureVal">70%</span></div>
             <input id="mixNature" type="range" min="0" max="100" step="5" value="70">
           </div>
         </div>
@@ -983,16 +1022,69 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
 
 <script>
 (() => {
-  const APP_VERSION = 'v5';
+  const APP_VERSION = 'v6';
   const DAYS = [
-    { id: 'sun', label: '일', el: '햇살', voice: '먼 새소리 + 햇살 공기감' },
-    { id: 'mon', label: '월', el: '달빛', voice: '밤바람 + 고요한 풀벌레' },
-    { id: 'tue', label: '화', el: '불', voice: '끊김 없는 모닥불·불씨 타닥임' },
-    { id: 'wed', label: '수', el: '물', voice: '시냇물·잔잔한 물의 흐름' },
-    { id: 'thu', label: '목', el: '나무', voice: '나뭇잎 흔들림과 가지 바람' },
-    { id: 'fri', label: '금', el: '공명', voice: '싱잉볼 잔향과 맑은 공간 공명' },
-    { id: 'sat', label: '토', el: '대지', voice: '깊은 산바람과 저역 대지 울림' }
+    { id: 'sun', label: '일', el: '햇살', voice: '먼 새소리 · 공기 너울 · 이슬 하프 · 풀잎 · 햇살 패드' },
+    { id: 'mon', label: '월', el: '달빛', voice: '밤귀뚜라미 · 풀벌레 · 밤안개 · 글라스 · 긴 정적' },
+    { id: 'tue', label: '화', el: '불', voice: '장작 중저음 · 잔불 타닥임 · 촛불 · 첼로 드론 · 잿빛' },
+    { id: 'wed', label: '수', el: '물', voice: '계곡물 · 물방울 · 잔물결 · 물안개 · 빗물 변주' },
+    { id: 'thu', label: '목', el: '나무', voice: '대나무 바람 · 나뭇잎 · 목탁 · 오동 공명 · 산새' },
+    { id: 'fri', label: '금', el: '공명', voice: '풍경 · 산사 종 · 핸드벨 · 핸드팬 · 싱잉볼' },
+    { id: 'sat', label: '토', el: '대지', voice: '능선 바람 · 바위 공명 · 옹기 · 대지 북 · 흙·낙엽' }
   ];
+
+  // v6 — 7요일 × 5층 자연 보컬 레이어 정의 (UI 태그 · 엔진 · 검증 공용)
+  const NATURE_LAYERS = {
+    sun: [
+      { id: 'sun_birds', name: '먼 아침 새소리', desc: '고역 1.8~3.6kHz · 맑음↑ 비·흐림↓ · 좌우 넓게' },
+      { id: 'sun_air',   name: '따뜻한 공기 너울', desc: '저중역 200~420Hz · 부풀었다 잦아드는 숨결 · 온도 연동' },
+      { id: 'sun_dew',   name: '아침 이슬 하프 배음', desc: '고역 현 배음 · 빛방울처럼 튕기고 길게 번짐 · 습도·맑음 연동' },
+      { id: 'sun_grass', name: '마른 풀잎 스침', desc: '고역 3.2~6.5kHz 질감 · 바람↑ · 건조할수록↑' },
+      { id: 'sun_pad',   name: '얇은 햇살 패드', desc: '상단 배음 패드 · 포근한 공간 밝힘 · 온도 연동' }
+    ],
+    mon: [
+      { id: 'mon_crickets', name: '먼 밤귀뚜라미', desc: '4.3~4.8kHz 좁은 대역 리듬 · 습도 연동 · 여백 넓게' },
+      { id: 'mon_insects',  name: '풀벌레 잔잔한 층', desc: '5.4~6.8kHz 아주 낮은 연속 배경 결' },
+      { id: 'mon_mist',     name: '밤안개 저역 숨결', desc: '저역 200Hz 이하 패드 · 습도 연동 · 차갑고 매끄러운 밤공기' },
+      { id: 'mon_glass',    name: '글라스 하모닉스', desc: '고역 비조화 유리 배음 · 서늘하고 투명한 잔향' },
+      { id: 'mon_silence',  name: '긴 정적의 여백', desc: '7요일 중 가장 적은 소리 · 다른 층의 간격도 0.62배로 넓힘' }
+    ],
+    tue: [
+      { id: 'tue_fire',    name: '장작 타는 중저음', desc: '중저역 110~300Hz 둥근 울림 · 추울수록 포근하게↑' },
+      { id: 'tue_crackle', name: '잔불 타닥임', desc: '1.4~4.2kHz 불규칙한 톡 튀는 불씨 소리' },
+      { id: 'tue_flutter', name: '촛불 공기 떨림', desc: '중역 760Hz 미세 일렁임 · 5~7Hz 공기 떨림' },
+      { id: 'tue_cello',   name: '깊은 첼로 드론', desc: '온기 있는 현악 저음 · 온도 낮을수록 포근하게↑' },
+      { id: 'tue_ash',     name: '잿빛 여운', desc: '300~980Hz 고요한 숯불 결 · 68Hz 미세 저음' }
+    ],
+    wed: [
+      { id: 'wed_stream',  name: '계곡물 깊은 흐름', desc: '저중역 250~450Hz · 끊기지 않고 둥글게 흘러가는 본류 · 습도 연동' },
+      { id: 'wed_droplet', name: '처마 낙수 · 물방울', desc: '520~1,100Hz 톡 떨어지는 단음 포인트 · 긴 파문' },
+      { id: 'wed_ripple',  name: '잔물결 파동', desc: '중고역 940~1,280Hz · 좌우로 부드럽게 흐르는 입체 물결' },
+      { id: 'wed_moss',    name: '젖은 이끼 물안개', desc: '고역 1~3.3kHz 얇은 공기층 · 습도↑' },
+      { id: 'wed_rain',    name: '빗물 변주', desc: '날씨가 비일 때만 — 창밖 빗줄기 결 + 빗방울 톡' }
+    ],
+    thu: [
+      { id: 'thu_bamboo',    name: '대나무 숲 바람', desc: '중역 400~500Hz 파도처럼 밀려왔다 멀어짐 · 바람 연동' },
+      { id: 'thu_leaves',    name: '나뭇잎 사각거림', desc: '고역 2.5~6kHz 바삭한 숲결 · 바람 연동' },
+      { id: 'thu_wood',      name: '목탁 · 나무통 울림', desc: '470~540Hz 속 빈 나무의 맑고 담백한 한 울림 · 여백 중심' },
+      { id: 'thu_paulownia', name: '오동나무 공명현', desc: '저~중역 290·740Hz 몸통 공명 · 따뜻한 잔향' },
+      { id: 'thu_birds',     name: '깊은 숲 산새', desc: '뻐꾸기 600/500Hz · 산비둘기 320Hz 낮고 먼 울음' }
+    ],
+    fri: [
+      { id: 'fri_chime',    name: '풍경(風磬)', desc: '고음 1.5~4.5kHz 짤랑임 · 바람 3km/h 이상일 때만 · 바람 연동' },
+      { id: 'fri_temple',   name: '산사 종소리', desc: '저음 73Hz~ 청동 배음 · 15~20초 긴 감쇠 · 먼 산을 건너옴' },
+      { id: 'fri_handbell', name: '핸드벨', desc: '중고역 하모닉 차임 · 따뜻하고 투명한 3~5초 여운' },
+      { id: 'fri_handpan',  name: '핸드팬', desc: '둥글고 따뜻한 금속 배음 선율 · 호흡 리듬 중심' },
+      { id: 'fri_bowl',     name: '싱잉볼', desc: '저음 바닥에서 번지는 미세 맥놀이(0.2~0.5Hz) 공명' }
+    ],
+    sat: [
+      { id: 'sat_ridge', name: '산 능선 큰 바람', desc: '중저음 150~215Hz 느린 큰 바람 · 바람 연동' },
+      { id: 'sat_cave',  name: '동굴·바위 저역 공명', desc: '50~90Hz 극저음 대지의 숨결' },
+      { id: 'sat_clay',  name: '도자기·옹기 울림', desc: '140~360Hz 둥글고 둔탁한 옹기 속울림' },
+      { id: 'sat_drum',  name: '먼 대지 북', desc: '20~40초마다 심장처럼 단 한 번 · 60~82Hz · 수면용 극소' },
+      { id: 'sat_soil',  name: '마른 흙·낙엽의 미세한 기척', desc: '고역 1.2~2.8kHz 바람 끝의 미세한 스침' }
+    ]
+  };
 
   const SEASONS = {
     spring: { name: '봄', mode: 'Lydian', modeKey: 'lydian', intervals: [0, 2, 4, 6, 7, 9, 11], prog: [0, 1, 6, 4], baseSilence: 0.36, bright: 1.18 },
@@ -1605,97 +1697,1009 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
       });
     }
 
-    // Continuous organic wind / air bed with dual slow gust LFOs (자연음 보컬층)
-    const windNoise = register(ctx.createBufferSource());
-    windNoise.buffer = noiseKit.pink;
-    windNoise.loop = true;
-    const windFilter = ctx.createBiquadFilter();
-    windFilter.type = 'bandpass';
-    windFilter.frequency.value = 260 + p.wind * 18;
-    windFilter.Q.value = 0.65;
-    const windLfo = register(ctx.createOscillator());
-    windLfo.frequency.value = 0.042 + p.wind * 0.005;
-    const windLfoGain = ctx.createGain();
-    windLfoGain.gain.value = 140 + p.wind * 14;
-    windLfo.connect(windLfoGain);
-    windLfoGain.connect(windFilter.frequency);
-    const windGain = ctx.createGain();
-    const baseWindLevel = p.day.id === 'sat' ? 0.24 : (p.day.id === 'thu' ? 0.22 : 0.16);
-    windGain.gain.value = baseWindLevel + (p.wind / 30) * 0.20;
-    const windSwell = register(ctx.createOscillator());
-    windSwell.frequency.value = 0.031;
-    const windSwellGain = ctx.createGain();
-    windSwellGain.gain.value = baseWindLevel * 0.42;
-    windSwell.connect(windSwellGain);
-    windSwellGain.connect(windGain.gain);
-    windNoise.connect(windFilter);
-    windFilter.connect(windGain);
-    windGain.connect(natureBus);
-    windNoise.start(now);
-    windLfo.start(now);
-    windSwell.start(now);
+    // =====================================================================
+    // v6 — 7요일 × 5층 자연 보컬 엔진 (createNatureBed)
+    //   일·햇살 / 월·달빛 / 화·불 / 수·물 / 목·나무 / 금·공명 / 토·대지 — 각 5층.
+    //   층마다 합성 방식 · 대역 · 스테레오 패닝 · 여백 · 환경변수(온도/습도/바람/날씨) ·
+    //   3모드(수면용/명상용/감상용) 연동이 다르다. 전부 순수 Web Audio 절차 합성(샘플 0).
+    // =====================================================================
+    function createNatureBed() {
+      const S_MAP = {};
+      const N_ERR = [];
+      (NATURE_LAYERS[p.day.id] || []).forEach((l) => { S_MAP[l.id] = { nodes: 0, triggers: 0, active: false }; });
+      try {
+        if (typeof window !== 'undefined') {
+          window.__melodyNatureStats = S_MAP;
+          window.__melodyNatureErrors = N_ERR;
+        }
+      } catch (e) {}
 
-    // Rain / snow weather layer
-    if (p.weather.id === 'rain' || p.weather.id === 'snow') {
-      const wSrc = register(ctx.createBufferSource());
-      wSrc.buffer = p.weather.id === 'rain' ? noiseKit.pink : noiseKit.brown;
-      wSrc.loop = true;
-      const wf = ctx.createBiquadFilter();
-      wf.type = 'lowpass';
-      wf.frequency.value = p.weather.id === 'rain' ? 2800 : 820;
-      const wg = ctx.createGain();
-      wg.gain.value = p.weather.id === 'rain' ? 0.22 : 0.16;
-      wSrc.connect(wf);
-      wf.connect(wg);
-      wg.connect(natureBus);
-      wSrc.start(now);
+      const st = (id) => S_MAP[id] || (S_MAP[id] = { nodes: 0, triggers: 0, active: false });
+      const WCLEAR_MAP = { clear: 1.0, partly: 0.78, cloudy: 0.50, fog: 0.35, rain: 0.20, snow: 0.25 };
+      const wClear = WCLEAR_MAP[p.weather.id] != null ? WCLEAR_MAP[p.weather.id] : 1.0;
+      const h01 = clamp(p.humid / 100, 0.1, 1);
+      const t01 = clamp((p.temp + 10) / 45, 0, 1);
+      const w01 = clamp(p.wind / 30, 0, 1);
+      const windOn = p.wind >= 3;
+      const u = p.usageId;
+      const rateMul = u === 'sleep' ? 0.50 : (u === 'listening' ? 1.40 : 1.0);
+      const softMul = u === 'sleep' ? 0.72 : (u === 'listening' ? 1.12 : 1.0);
+      const decayMul = u === 'sleep' ? 1.25 : (u === 'listening' ? 0.86 : 1.0);
+      const bright = clamp(p.brightMul || 1, 0.6, 1.3);
+      const gapMul = p.day.id === 'mon' ? 0.62 : 1.0;   // 월(月) 5층 '긴 정적의 여백' — 다른 층의 간격도 0.62배로 넓힌다
+      const arcG = (t) => clamp(arcAt(p, t - epoch, isLive, durationSec).g, 0.55, 1.1);
+
+      // ── 층별 노드 계수 헬퍼 ───────────────────────────────────────────
+      const nOsc = (id, type, freq) => {
+        st(id).nodes++; st(id).active = true;
+        const o = ctx.createOscillator(); o.type = type || 'sine';
+        if (freq !== undefined) o.frequency.value = freq;
+        return o;
+      };
+      const nOscRun = (id, type, freq) => { const o = nOsc(id, type, freq); register(o); return o; };
+      const nGain = (id, v) => { st(id).nodes++; const g = ctx.createGain(); g.gain.value = v == null ? 1 : v; return g; };
+      const nBq = (id, type, freq, q, gain) => {
+        st(id).nodes++;
+        const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq;
+        if (q !== undefined) f.Q.value = q;
+        if (gain !== undefined) f.gain.value = gain;
+        return f;
+      };
+      const nBuf = (id, name) => {
+        st(id).nodes++; st(id).active = true;
+        const s = register(ctx.createBufferSource());
+        s.buffer = noiseKit[name] || noiseKit.pink; s.loop = true;
+        return s;
+      };
+      const nPan = (id, pan, bus) => { st(id).nodes++; return makePanner(pan, bus || natureBus); };
+      const nLfo = (id, freq, param, depth) => {
+        const l = nOscRun(id, 'sine', freq);
+        const lg = nGain(id, depth);
+        l.connect(lg); lg.connect(param); l.start(now);
+        return l;
+      };
+      const nTrig = (id) => { const s = st(id); s.active = true; s.triggers++; };
+      const nBurstBuf = (id, dur, decayFrac) => {
+        const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+        const b = ctx.createBuffer(1, len, ctx.sampleRate); st(id).nodes++;
+        const d = b.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (rng() * 2 - 1) * Math.exp(-i / (len * decayFrac));
+        return b;
+      };
+
+      // ── 공통 바탕: 아주 옅은 바람 베드 + 날씨(비·눈) 베드 — 5층과 별개 ──
+      (function commonWind() {
+        const wn = register(ctx.createBufferSource()); wn.buffer = noiseKit.pink; wn.loop = true;
+        const wf = ctx.createBiquadFilter(); wf.type = 'bandpass';
+        wf.frequency.value = 240 + p.wind * 12; wf.Q.value = 0.6;
+        const wl = register(ctx.createOscillator()); wl.frequency.value = 0.042 + p.wind * 0.004;
+        const wlg = ctx.createGain(); wlg.gain.value = 80 + p.wind * 8;
+        wl.connect(wlg); wlg.connect(wf.frequency);
+        const wg = ctx.createGain(); wg.gain.value = 0.030 + w01 * 0.055;
+        const ws = register(ctx.createOscillator()); ws.frequency.value = 0.029;
+        const wsg = ctx.createGain(); wsg.gain.value = 0.014 + w01 * 0.014;
+        ws.connect(wsg); wsg.connect(wg.gain);
+        wn.connect(wf); wf.connect(wg); wg.connect(natureBus);
+        wn.start(now); wl.start(now); ws.start(now);
+      })();
+      if (p.weather.id === 'rain' || p.weather.id === 'snow') {
+        const wSrc = register(ctx.createBufferSource());
+        wSrc.buffer = p.weather.id === 'rain' ? noiseKit.pink : noiseKit.brown; wSrc.loop = true;
+        const wf = ctx.createBiquadFilter(); wf.type = 'lowpass';
+        wf.frequency.value = p.weather.id === 'rain' ? 2600 : 760;
+        const wg = ctx.createGain(); wg.gain.value = p.weather.id === 'rain' ? 0.13 : 0.10;
+        wSrc.connect(wf); wf.connect(wg); wg.connect(natureBus);
+        wSrc.start(now);
+      }
+
+      const pulses = [];
+      const stepFns = [];
+      const addPulse = (id, minS, maxS, rateFn, fn) => {
+        if (rateFn() <= 0) return;
+        pulses.push({ id, minS, maxS, rateFn, fn, next: null });
+      };
+
+      const dayId = p.day.id;
+
+      // ═══════════════════════════════════════════════════════════════════
+      // 일(日) · 햇살 — 맑음↑ / 비·흐림↓
+      // ═══════════════════════════════════════════════════════════════════
+      if (dayId === 'sun') {
+        // 1 먼 아침 새소리 — 이벤트 (고역 1.8~3.6kHz · 좌우 넓게 · 맑음 연동)
+        const triggerDawnBird = (t) => {
+          nTrig('sun_birds');
+          const k = 0.35 + wClear * 0.65;
+          const out = nPan('sun_birds', (rng() * 2 - 1) * 0.62);
+          const syllables = 2 + Math.floor(rng() * 3);
+          const base = (1800 + rng() * 1250) * (0.9 + bright * 0.1);
+          const gapS = 0.105 + rng() * 0.055;
+          for (let j = 0; j < syllables; j++) {
+            const t0 = t + j * (gapS + 0.035);
+            const o = nOsc('sun_birds', 'sine');
+            const f0 = base * (1 + (rng() - 0.5) * 0.09);
+            o.frequency.setValueAtTime(f0, t0);
+            o.frequency.exponentialRampToValueAtTime(f0 * (1.15 + rng() * 0.15), t0 + 0.05);
+            o.frequency.exponentialRampToValueAtTime(f0 * (0.88 + rng() * 0.06), t0 + 0.17);
+            const g = nGain('sun_birds', 0);
+            const pk = (0.030 + rng() * 0.020) * softMul * k * arcG(t);
+            g.gain.setValueAtTime(0.0001, t0);
+            g.gain.linearRampToValueAtTime(pk, t0 + 0.02 + j * 0.004);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.19 + rng() * 0.05);
+            o.connect(g); g.connect(out);
+            o.start(t0); o.stop(t0 + 0.30);
+          }
+        };
+
+        // 2 따뜻한 공기 너울 — 연속 (200~420Hz · 느린 숨결 · 온도 연동)
+        {
+          const id = 'sun_air';
+          const k = 0.68 + t01 * 0.5;
+          const src = nBuf(id, 'pink');
+          const f = nBq(id, 'bandpass', 205 + t01 * 130, 0.72);
+          const g = nGain(id, 0.060 * k * (0.8 + softMul * 0.2));
+          nLfo(id, 0.052 + rng() * 0.02, f.frequency, 85);
+          nLfo(id, 0.068 + rng() * 0.018, g.gain, 0.022 * k);
+          const out = nPan(id, 0, natureBus);
+          src.connect(f); f.connect(g); g.connect(out);
+          src.start(now);
+        }
+
+        // 3 아침 이슬 하프 배음 — 이벤트 (빛방울 · 투명한 고역 현 · 습도·맑음 연동)
+        const triggerDew = (t) => {
+          nTrig('sun_dew');
+          const cn = chordNotesFor(chordAt(t));
+          const iv = cn[Math.floor(rng() * cn.length)] + (rng() < 0.5 ? 24 : 31);
+          const freq = midiToFreq(p.rootMidi + iv, p.tuning);
+          const variant = rng() < 0.5 ? 0 : 1;
+          const buf = ksBuffer('dew|' + Math.round(freq * 100) + '|' + variant + '|' + p.usageId, {
+            freq, dur: 3.8, t60: clamp(4.4 * decayMul, 3.0, 6.0),
+            s: clamp(0.20 / bright, 0.05, 0.45), bright: clamp(0.98 * bright, 0.45, 1), pluckPos: 0.29,
+            seed: hashSeed(401, Math.round(freq), variant)
+          });
+          const out = nPan('sun_dew', (rng() * 2 - 1) * 0.55, natureBus);
+          const hp = nBq('sun_dew', 'highpass', 620, 0.5);
+          const src = ctx.createBufferSource(); st('sun_dew').nodes++; src.buffer = buf;
+          const g = nGain('sun_dew', 0.085 * softMul * (0.55 + h01 * 0.6) * (0.55 + wClear * 0.45) * arcG(t));
+          src.connect(hp); hp.connect(g); g.connect(out);
+          src.start(t); src.stop(t + buf.duration + 0.05);
+          const buf2 = ksBuffer('dew_oct|' + Math.round(freq * 200) + '|0|' + p.usageId, {
+            freq: freq * 2, dur: 2.6, t60: clamp(2.8 * decayMul, 2.0, 4.0),
+            s: clamp(0.18 / bright, 0.05, 0.42), bright: 1, pluckPos: 0.34,
+            seed: hashSeed(409, Math.round(freq * 2), 3)
+          });
+          const src2 = ctx.createBufferSource(); st('sun_dew').nodes++; src2.buffer = buf2;
+          const g2 = nGain('sun_dew', 0.030 * softMul * (0.55 + h01 * 0.6) * (0.55 + wClear * 0.45));
+          src2.connect(g2); g2.connect(out);
+          src2.start(t + 0.008); src2.stop(t + buf2.duration + 0.06);
+        };
+
+        // 4 마른 풀잎 스침 — 연속 (3.2~6.5kHz 보송보송한 고역 질감 · 바람↑ · 건조할수록↑)
+        {
+          const id = 'sun_grass';
+          const lvl = 0.014 * (0.30 + w01 * 1.15) * (1.25 - h01 * 0.55) * (0.6 + wClear * 0.4) * softMul;
+          [-0.42, 0.42].forEach((pan, i) => {
+            const src = nBuf(id, 'white');
+            const hp = nBq(id, 'highpass', 3200 * bright, 0.6);
+            const bp = nBq(id, 'bandpass', (i === 0 ? 4700 : 5600) * bright, 0.9);
+            const g = nGain(id, lvl * (i === 0 ? 0.85 : 1.0));
+            nLfo(id, 0.61 + i * 0.27, g.gain, lvl * 0.34);
+            nLfo(id, 2.1 + i * 0.8, g.gain, lvl * 0.20);
+            const out = nPan(id, pan, natureBus);
+            src.connect(hp); hp.connect(bp); bp.connect(g); g.connect(out);
+            src.start(now, i * 1.7);
+          });
+        }
+
+        // 5 얇은 햇살 패드 — 연속 (상단 배음 패드 · 온도 연동)
+        {
+          const id = 'sun_pad';
+          const cn0 = chordNotesFor(p.mood.prog[0]);
+          const cutBase = clamp((1250 + t01 * 950) * bright, 800, 3400);
+          const notes = [cn0[0] + 24, cn0[2] + 24, cn0[3] + 24];
+          notes.forEach((semi, i) => {
+            const freq = midiToFreq(p.rootMidi + semi, p.tuning);
+            const out = nPan(id, [-0.42, 0.05, 0.42][i], natureBus);
+            [-0.0024, 0.0024].forEach((det, d) => {
+              const o = nOscRun(id, d === 0 ? 'sine' : 'triangle', freq * (1 + det + (rng() - 0.5) * 0.0004));
+              const f = nBq(id, 'lowpass', clamp(cutBase * (1.2 - i * 0.12), 700, 3600), 0.6);
+              const g = nGain(id, 0.022 * (i === 0 ? 0.8 : 0.62) * softMul);
+              nLfo(id, 0.031 + i * 0.007 + d * 0.004, g.gain, 0.008 * softMul);
+              o.connect(f); f.connect(g); g.connect(out);
+              o.start(now);
+            });
+          });
+        }
+
+        addPulse('sun_birds', 5.5, 13.0, () => rateMul * gapMul * (0.25 + wClear * 0.95), triggerDawnBird);
+        addPulse('sun_dew', 8.0, 18.0, () => rateMul * gapMul * (0.55 + h01 * 0.55) * (0.6 + wClear * 0.4), triggerDew);
+      }
+
+      // ═══════════════════════════════════════════════════════════════════
+      // 월(月) · 달빛 — 밤의 호흡 (7요일 중 가장 적고 넓은 여백)
+      // ═══════════════════════════════════════════════════════════════════
+      if (dayId === 'mon') {
+        // 1 먼 밤귀뚜라미 — 이벤트 (4.3~4.8kHz 좁은 대역 리듬 · 습도 연동)
+        const cricketTrain = (t, pan, level) => {
+          nTrig('mon_crickets');
+          const out = nPan('mon_crickets', pan, natureBus);
+          const fc = 4300 + rng() * 520;
+          const np = 3 + Math.floor(rng() * 3);
+          const pgap = 0.030 + rng() * 0.010;
+          const o = nOsc('mon_crickets', 'triangle', fc);
+          const bp = nBq('mon_crickets', 'bandpass', fc, 9);
+          const g = nGain('mon_crickets', 0);
+          g.gain.setValueAtTime(0.0001, t);
+          for (let k = 0; k < np; k++) {
+            const t0 = t + k * pgap;
+            g.gain.setValueAtTime(0.0001, t0);
+            g.gain.linearRampToValueAtTime(level, t0 + 0.004);
+            g.gain.linearRampToValueAtTime(0.0001, t0 + 0.019);
+          }
+          o.connect(bp); bp.connect(g); g.connect(out);
+          o.start(t); o.stop(t + np * pgap + 0.06);
+        };
+        const triggerCrickets = (t) => {
+          const lvl = 0.05 * softMul * (0.35 + h01 * 0.85) * arcG(t) * (0.75 + bright * 0.25);
+          cricketTrain(t, (rng() * 2 - 1) * 0.6, lvl);
+          if (rng() < 0.35) cricketTrain(t + 0.32 + rng() * 0.25, (rng() * 0.9 + 0.1) * (rng() < 0.5 ? -1 : 1), lvl * 0.55);
+        };
+
+        // 2 풀벌레 잔잔한 층 — 연속 (5.4~6.8kHz 아주 낮은 얇은 배경 결)
+        {
+          const id = 'mon_insects';
+          [-0.3, 0.3].forEach((pan, i) => {
+            const src = nBuf(id, 'pink');
+            const hp = nBq(id, 'highpass', 3600, 0.6);
+            const bp = nBq(id, 'bandpass', (i === 0 ? 5400 : 6200) * bright, 1.3);
+            const g = nGain(id, 0.012 * (0.45 + h01 * 0.7) * softMul);
+            nLfo(id, 0.31 + i * 0.09, g.gain, 0.0045);
+            const out = nPan(id, pan, natureBus);
+            src.connect(hp); hp.connect(bp); bp.connect(g); g.connect(out);
+            src.start(now, i * 2.1);
+          });
+        }
+
+        // 3 밤안개 저역 숨결 — 연속 (200Hz 이하 패드 + 73Hz 숨 · 습도 연동)
+        {
+          const id = 'mon_mist';
+          const base = 0.052 * (0.45 + h01 * 0.75);
+          const breath = nOscRun(id, 'sine', 0.043 + rng() * 0.012);
+          const bg = nGain(id, base * 0.4);
+          breath.connect(bg); breath.start(now);
+          [-0.34, 0.34].forEach((pan, i) => {
+            const src = nBuf(id, 'pink');
+            const f = nBq(id, 'lowpass', 200 + i * 45, 0.65);
+            const g = nGain(id, base * (i === 0 ? 1 : 0.88));
+            bg.connect(g.gain);
+            const out = nPan(id, pan, natureBus);
+            src.connect(f); f.connect(g); g.connect(out);
+            src.start(now, i * 1.3);
+          });
+          const sub = nOscRun(id, 'sine', midiToFreq(p.rootMidi - 12, p.tuning));
+          const sg = nGain(id, 0.012 * (0.5 + h01 * 0.6));
+          sub.connect(sg); sg.connect(natureBus); sub.start(now);
+        }
+
+        // 4 글라스 하모닉스 — 이벤트 (비조화 유리 배음 · 서늘하고 투명한 잔향)
+        const triggerGlass = (t) => {
+          nTrig('mon_glass');
+          const cn = chordNotesFor(chordAt(t));
+          const iv = cn[Math.floor(rng() * cn.length)] + 24;
+          const f = midiToFreq(p.rootMidi + iv, p.tuning);
+          const out = nPan('mon_glass', (rng() * 2 - 1) * 0.5, natureBus);
+          const ratios = [1, 2.76, 5.40];
+          const gains = [0.030, 0.016, 0.008];
+          const t60s = [7.5, 5.2, 3.2];
+          const det = 1 + (rng() - 0.5) * 0.002;
+          ratios.forEach((r, i) => {
+            const fpart = f * r * det;
+            if (fpart > 13500) return;
+            [-0.3, 0.3].forEach((side) => {
+              const o = nOsc('mon_glass', 'sine', fpart + side * 0.6);
+              const g = nGain('mon_glass', 0);
+              const lvl = gains[i] * softMul * (0.6 + (1 - h01) * 0.5) * 0.6 * arcG(t);
+              const endT = t + 0.25 + Math.min(9, t60s[i] * decayMul);
+              g.gain.setValueAtTime(0.0001, t);
+              g.gain.linearRampToValueAtTime(lvl, t + 0.25 * decayMul);
+              g.gain.exponentialRampToValueAtTime(0.0001, endT);
+              o.connect(g); g.connect(out);
+              o.start(t); o.stop(endT + 0.1);
+            });
+          });
+        };
+
+        // 5 긴 정적의 여백 — 연속 (아주 옅은 밤공기 + 느린 호흡 · 다른 층의 간격 0.62배)
+        {
+          const id = 'mon_silence';
+          const src = nBuf(id, 'pink');
+          const f = nBq(id, 'lowpass', 760, 0.5);
+          const g = nGain(id, 0.0085 * softMul);
+          nLfo(id, 0.027, g.gain, 0.004);
+          const out = nPan(id, 0, natureBus);
+          src.connect(f); f.connect(g); g.connect(out);
+          src.start(now, 0.5);
+        }
+
+        addPulse('mon_crickets', 1.8, 4.5, () => rateMul * gapMul * (0.35 + h01 * 0.85) * (0.5 + t01 * 0.5), triggerCrickets);
+        addPulse('mon_glass', 7.0, 15.0, () => rateMul * gapMul * (0.7 + (1 - h01) * 0.5), triggerGlass);
+      }
+
+      // ═══════════════════════════════════════════════════════════════════
+      // 화(火) · 불 — 추울수록 포근하게 (온도 연동)
+      // ═══════════════════════════════════════════════════════════════════
+      if (dayId === 'tue') {
+        // 1 장작 타는 중저음 — 연속 (110~300Hz 둥근 중저역 울림)
+        {
+          const id = 'tue_fire';
+          const warmth = 0.55 + (1 - t01) * 0.6;
+          const src = nBuf(id, 'brown');
+          const f = nBq(id, 'bandpass', 168, 0.55);
+          const g = nGain(id, 0.085 * warmth * (0.75 + softMul * 0.25));
+          nLfo(id, 0.085 + rng() * 0.02, g.gain, 0.020 * warmth);
+          nLfo(id, 0.052, f.frequency, 28);
+          const out = nPan(id, 0, natureBus);
+          src.connect(f); f.connect(g); g.connect(out);
+          src.start(now);
+        }
+
+        // 2 잔불 타닥임 — 이벤트 (1.4~4.2kHz 불규칙한 톡 튀는 불씨)
+        const triggerCrackle = (t, isDeep) => {
+          nTrig('tue_crackle');
+          const dur = isDeep ? (0.045 + rng() * 0.05) : (0.012 + rng() * 0.026);
+          const b = nBurstBuf('tue_crackle', dur, isDeep ? 0.32 : 0.16);
+          const s = ctx.createBufferSource(); st('tue_crackle').nodes++; s.buffer = b;
+          const bp = nBq('tue_crackle', 'bandpass', isDeep ? (420 + rng() * 480) : (1400 + rng() * 2800), isDeep ? 1.1 : 1.7);
+          const g = nGain('tue_crackle', ((isDeep ? 0.22 : 0.12) + rng() * 0.16) * softMul * arcG(t));
+          const out = nPan('tue_crackle', (rng() * 2 - 1) * 0.65, natureBus);
+          s.connect(bp); bp.connect(g); g.connect(out);
+          s.start(t);
+        };
+        stepFns.push((t) => {
+          const k = rateMul * gapMul * (0.6 + (1 - t01) * 0.5);
+          if (rng() < 0.20 * k) triggerCrackle(t + rng() * 0.20, false);
+          if (rng() < 0.045 * k) triggerCrackle(t + rng() * 0.18, true);
+        });
+
+        // 3 촛불 공기 떨림 — 연속 (중역 760Hz 미세 일렁임 · 5~7Hz 공기 떨림)
+        {
+          const id = 'tue_flutter';
+          const src = nBuf(id, 'pink');
+          const bp = nBq(id, 'bandpass', 760, 1.5);
+          const g = nGain(id, 0.020 * (0.7 + w01 * 0.5) * softMul);
+          nLfo(id, 5.6 + rng() * 1.4, g.gain, 0.007);
+          nLfo(id, 0.14 + rng() * 0.05, g.gain, 0.006);
+          const out = nPan(id, 0.18, natureBus);
+          src.connect(bp); bp.connect(g); g.connect(out);
+          src.start(now);
+        }
+
+        // 4 깊은 첼로 드론 — 연속 (온기 있는 현악 저음 · 온도 낮을수록 포근하게↑)
+        {
+          const id = 'tue_cello';
+          const warmth = 0.6 + (1 - t01) * 0.65;
+          const f0 = midiToFreq(p.rootMidi - 12, p.tuning);
+          const mix = nGain(id, 0.045 * warmth * softMul);
+          [[-0.0035, 'sawtooth', 0.50], [0.0012, 'triangle', 0.75], [0.0041, 'sawtooth', 0.42], [0.0, 'triangle', 0.30]].forEach((row, i) => {
+            const mult = i === 3 ? 1.4983 : 1;   // 4번째는 5도 현
+            const o = nOscRun(id, row[1], f0 * mult * (1 + row[0]));
+            const og = nGain(id, row[2]);
+            o.connect(og); og.connect(mix); o.start(now);
+          });
+          const lp = nBq(id, 'lowpass', 250 + (1 - t01) * 150, 0.85);
+          const body = nBq(id, 'peaking', 185, 1.1, 2.8);
+          const g = nGain(id, 1);
+          nLfo(id, 0.058 + rng() * 0.012, g.gain, 0.14);
+          const out = nPan(id, -0.12, natureBus);
+          mix.connect(lp); lp.connect(body); body.connect(g); g.connect(out);
+        }
+
+        // 5 잿빛 여운 — 연속 (300~980Hz 고요한 숯불 결 + 68Hz 미세 저음)
+        {
+          const id = 'tue_ash';
+          const src = nBuf(id, 'pink');
+          const bp = nBq(id, 'bandpass', 420, 0.7);
+          const lp = nBq(id, 'lowpass', 980, 0.5);
+          const g = nGain(id, 0.018 * softMul);
+          nLfo(id, 0.054 + rng() * 0.015, g.gain, 0.006);
+          const out = nPan(id, 0.3, natureBus);
+          src.connect(bp); bp.connect(lp); lp.connect(g); g.connect(out);
+          src.start(now, 1.1);
+          const sub = nOscRun(id, 'sine', 68);
+          const sg = nGain(id, 0.009);
+          sub.connect(sg); sg.connect(out); sub.start(now);
+        }
+      }
+
+      // ═══════════════════════════════════════════════════════════════════
+      // 수(水) · 물 — 습도 연동 · 날씨가 '비'이면 5층 빗물 변주가 덧입혀진다
+      // ═══════════════════════════════════════════════════════════════════
+      if (dayId === 'wed') {
+        // 1 계곡물 깊은 흐름 — 연속 (250~450Hz 낮게 깔린 본류 · 습도 연동)
+        {
+          const id = 'wed_stream';
+          [[-0.4, 'pink', 285, 0.13], [0.4, 'brown', 360, 0.17]].forEach((row, i) => {
+            const src = nBuf(id, row[1]);
+            const f = nBq(id, 'bandpass', row[2], 0.56);
+            const g = nGain(id, 0.060 * (0.45 + h01 * 0.72) * (i === 0 ? 1 : 0.86));
+            nLfo(id, row[3], f.frequency, i === 0 ? 70 : 55);
+            nLfo(id, 0.09 + i * 0.03, g.gain, 0.012);
+            const out = nPan(id, row[0], natureBus);
+            src.connect(f); f.connect(g); g.connect(out);
+            src.start(now, i * 2.3);
+          });
+        }
+
+        // 2 처마 낙수 · 물방울 — 이벤트 (톡 떨어져 긴 파문을 남기는 단음 포인트)
+        const triggerDroplet = (t) => {
+          nTrig('wed_droplet');
+          const out = nPan('wed_droplet', (rng() * 2 - 1) * 0.65, natureBus);
+          const base = 520 + rng() * 520;
+          const drop = (tt, f0, lvl) => {
+            const o = nOsc('wed_droplet', 'sine');
+            o.frequency.setValueAtTime(f0 * 1.9, tt);
+            o.frequency.exponentialRampToValueAtTime(f0, tt + 0.055);
+            const g = nGain('wed_droplet', 0);
+            g.gain.setValueAtTime(0.0001, tt);
+            g.gain.linearRampToValueAtTime(lvl, tt + 0.004);
+            g.gain.exponentialRampToValueAtTime(0.0001, tt + 0.30);
+            o.connect(g); g.connect(out);
+            o.start(tt); o.stop(tt + 0.34);
+          };
+          const lvl = 0.055 * softMul * (0.6 + h01 * 0.5) * arcG(t);
+          drop(t, base, lvl);
+          // 수면 타격 '톡' + 아주 짧은 잔향
+          const b = nBurstBuf('wed_droplet', 0.05, 0.18);
+          const ns = ctx.createBufferSource(); st('wed_droplet').nodes++; ns.buffer = b;
+          const nf = nBq('wed_droplet', 'bandpass', 1400 + rng() * 900, 2.2);
+          const ng = nGain('wed_droplet', 0.030 * softMul);
+          ns.connect(nf); nf.connect(ng); ng.connect(out); ns.start(t + 0.002);
+          if (rng() < 0.45) drop(t + 0.30 + rng() * 0.14, base * (1.2 + rng() * 0.2), lvl * 0.42);
+        };
+
+        // 3 잔물결 파동 — 연속 (940~1,280Hz · 좌우로 부드럽게 흐르는 입체 물결)
+        {
+          const id = 'wed_ripple';
+          [-1, 1].forEach((side, i) => {
+            const src = nBuf(id, 'pink');
+            const bp = nBq(id, 'bandpass', i === 0 ? 940 : 1280, 1.05);
+            const g = nGain(id, 0.026 * softMul);
+            nLfo(id, 0.08 + i * 0.017, g.gain, 0.009);
+            const out = nPan(id, 0, natureBus);
+            src.connect(bp); bp.connect(g); g.connect(out);
+            if (out && out.pan) {
+              const lfo = nOscRun(id, 'sine', 0.085 + i * 0.021);
+              const lg = nGain(id, side * 0.42);
+              lfo.connect(lg); lg.connect(out.pan); lfo.start(now);
+            }
+            src.start(now, i * 1.9);
+          });
+        }
+
+        // 4 젖은 이끼 물안개 — 연속 (1~3.3kHz 얇은 습한 공기층 · 습도↑)
+        {
+          const id = 'wed_moss';
+          const lvl = 0.016 * (0.32 + h01 * 0.85) * softMul;
+          [-0.32, 0.32].forEach((pan, i) => {
+            const src = nBuf(id, 'pink');
+            const hp = nBq(id, 'highpass', 1050, 0.6);
+            const lp = nBq(id, 'lowpass', clamp((2200 + h01 * 1100) * bright, 1200, 4200), 0.5);
+            const g = nGain(id, lvl * (i ? 0.9 : 1));
+            nLfo(id, 0.066 + i * 0.011, g.gain, lvl * 0.36);
+            const out = nPan(id, pan, natureBus);
+            src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(out);
+            src.start(now, i * 1.4);
+          });
+        }
+
+        // 5 빗물 변주 — 날씨가 '비'일 때만 (창밖 빗줄기 결 + 빗방울 톡)
+        if (p.weather.id === 'rain') {
+          const id = 'wed_rain';
+          [-0.3, 0.3].forEach((pan, i) => {
+            const src = nBuf(id, 'pink');
+            const hp = nBq(id, 'highpass', 850, 0.6);
+            const bp = nBq(id, 'bandpass', i === 0 ? 2050 : 2600, 0.7);
+            const g = nGain(id, 0.055 * softMul);
+            nLfo(id, 0.9 + i * 0.37, g.gain, 0.014);
+            const out = nPan(id, pan, natureBus);
+            src.connect(hp); hp.connect(bp); bp.connect(g); g.connect(out);
+            src.start(now, i * 1.2);
+          });
+          const triggerRainTick = (t) => {
+            nTrig('wed_rain');
+            const b = nBurstBuf('wed_rain', 0.012 + rng() * 0.02, 0.24);
+            const s = ctx.createBufferSource(); st('wed_rain').nodes++; s.buffer = b;
+            const bp = nBq('wed_rain', 'bandpass', 2400 + rng() * 1800, 1.8);
+            const g = nGain('wed_rain', 0.030 * softMul);
+            const out = nPan('wed_rain', (rng() * 2 - 1) * 0.7, natureBus);
+            s.connect(bp); bp.connect(g); g.connect(out);
+            s.start(t);
+          };
+          stepFns.push((t) => { if (rng() < 0.10 * rateMul) triggerRainTick(t + rng() * 0.2); });
+        }
+
+        addPulse('wed_droplet', 3.0, 7.0, () => rateMul * gapMul * (0.55 + h01 * 0.65) * (0.75 + wClear * 0.25), triggerDroplet);
+      }
+
+      // ═══════════════════════════════════════════════════════════════════
+      // 목(木) · 나무 — 바람 변수에 맞춰 살아나는 숲결 · 여백 중심의 목탁
+      // ═══════════════════════════════════════════════════════════════════
+      if (dayId === 'thu') {
+        // 1 대나무 숲 바람 — 연속 (400~500Hz 파도처럼 밀려왔다 멀어지는 바람 · 바람 연동)
+        {
+          const id = 'thu_bamboo';
+          const lvl = 0.052 * (0.16 + w01 * 1.18) * (0.78 + softMul * 0.22);
+          [[-0.3, 410, 0.064], [0.3, 500, 0.079]].forEach((row, i) => {
+            const src = nBuf(id, 'pink');
+            const f = nBq(id, 'bandpass', row[1], 0.55);
+            const g = nGain(id, lvl * (i ? 0.86 : 1));
+            nLfo(id, row[2], f.frequency, 130);
+            nLfo(id, row[2] * 0.72, g.gain, lvl * 0.42);
+            const out = nPan(id, row[0], natureBus);
+            if (out && out.pan) {
+              const sw = nOscRun(id, 'sine', 0.054 + i * 0.013);
+              const sg = nGain(id, 0.26);
+              sw.connect(sg); sg.connect(out.pan); sw.start(now);
+            }
+            src.connect(f); f.connect(g); g.connect(out);
+            src.start(now, i * 2.6);
+          });
+        }
+
+        // 2 나뭇잎 사각거림 — 연속 (2.5~6kHz 바삭한 고역 숲결 · 바람 연동)
+        {
+          const id = 'thu_leaves';
+          const lvl = 0.015 * (0.06 + w01 * 1.3) * (0.55 + wClear * 0.45) * softMul;
+          [-0.46, 0.46].forEach((pan, i) => {
+            const src = nBuf(id, 'white');
+            const hp = nBq(id, 'highpass', 2500, 0.6);
+            const bp = nBq(id, 'bandpass', (i === 0 ? 4300 : 5200) * bright, 0.95);
+            const g = nGain(id, lvl * (i ? 1 : 0.85));
+            nLfo(id, 1.6 + i * 0.5, g.gain, lvl * 0.46);
+            nLfo(id, 2.9 + i * 0.6, g.gain, lvl * 0.30);
+            const out = nPan(id, pan, natureBus);
+            src.connect(hp); hp.connect(bp); bp.connect(g); g.connect(out);
+            src.start(now, i * 1.5);
+          });
+        }
+
+        // 3 목탁 · 나무통 울림 — 이벤트 (속 빈 나무의 맑고 담백한 한 번의 울림 · 여백 중심)
+        const triggerWoodKnock = (t) => {
+          nTrig('thu_wood');
+          const out = nPan('thu_wood', -0.18 + (rng() * 2 - 1) * 0.3, natureBus);
+          const f0 = 470 + rng() * 70;
+          const det = 1 + (rng() - 0.5) * 0.008;
+          const modes = [[1.0, 0.085, 0.70], [2.16, 0.030, 0.34], [3.62, 0.014, 0.17]];
+          modes.forEach((m, i) => {
+            const o = nOsc('thu_wood', 'sine', f0 * m[0] * det);
+            o.frequency.setValueAtTime(f0 * m[0] * det * 1.16, t);
+            o.frequency.exponentialRampToValueAtTime(f0 * m[0] * det, t + 0.032);
+            const g = nGain('thu_wood', 0);
+            const lvl = m[1] * softMul * (0.7 + (1 - h01) * 0.3) * arcG(t);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(lvl, t + 0.006 + i * 0.002);
+            g.gain.exponentialRampToValueAtTime(lvl * 0.16, t + 0.12);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + (0.7 + m[2]) * decayMul);
+            o.connect(g); g.connect(out);
+            o.start(t); o.stop(t + (0.7 + m[2]) * decayMul + 0.1);
+          });
+          // 나무 결 타격 노이즈
+          const b = nBurstBuf('thu_wood', 0.028, 0.22);
+          const s = ctx.createBufferSource(); st('thu_wood').nodes++; s.buffer = b;
+          const bp = nBq('thu_wood', 'bandpass', 1000 + rng() * 500, 1.5);
+          const g = nGain('thu_wood', 0.030 * softMul);
+          s.connect(bp); bp.connect(g); g.connect(out); s.start(t);
+        };
+
+        // 4 오동나무 공명현 — 연속 (290·740Hz 몸통 공명 · 따뜻한 저~중역 잔향)
+        {
+          const id = 'thu_paulownia';
+          const f0 = midiToFreq(p.rootMidi, p.tuning);
+          const mix = nGain(id, 1);
+          [[f0, -0.0018, 'triangle', 0.80], [f0 * 1.002, 0.0022, 'sawtooth', 0.35], [f0 * 1.4983, 0.0011, 'triangle', 0.40], [f0 * 2, -0.0026, 'sine', 0.30]].forEach((row) => {
+            const o = nOscRun(id, row[2], row[0] * (1 + row[1]));
+            const og = nGain(id, row[3]);
+            o.connect(og); og.connect(mix); o.start(now);
+          });
+          const pk1 = nBq(id, 'peaking', 290, 1.3, 4.0);
+          const pk2 = nBq(id, 'peaking', 740, 1.6, 2.6);
+          const lp = nBq(id, 'lowpass', 640, 0.6);
+          const g = nGain(id, 0.036 * (0.55 + h01 * 0.6) * softMul);
+          nLfo(id, 0.047 + rng() * 0.012, g.gain, 0.009);
+          const out = nPan(id, 0.16, natureBus);
+          mix.connect(pk1); pk1.connect(pk2); pk2.connect(lp); lp.connect(g); g.connect(out);
+        }
+
+        // 5 깊은 숲 산새 — 이벤트 (뻐꾸기 600/500Hz · 산비둘기 320Hz 낮고 먼 울음)
+        const triggerForestBird = (t) => {
+          nTrig('thu_birds');
+          const kind = rng() < 0.5 ? 'cuckoo' : 'dove';
+          const pan = (rng() < 0.5 ? -1 : 1) * (0.35 + rng() * 0.3);
+          const out = nPan('thu_birds', pan, natureBus);
+          const lvl = softMul * (0.35 + wClear * 0.65) * arcG(t);
+          if (kind === 'cuckoo') {
+            const reps = rng() < 0.45 ? 2 : 1;
+            for (let r = 0; r < reps; r++) {
+              const t0 = t + r * 0.78;
+              [[600, 0.17], [500, 0.24]].forEach((pair, i) => {
+                const tt = t0 + (i === 0 ? 0 : 0.24);
+                const o = nOsc('thu_birds', 'sine', pair[0]);
+                o.frequency.setValueAtTime(pair[0] * (0.985 + rng() * 0.03), tt);
+                o.frequency.linearRampToValueAtTime(pair[0], tt + pair[1] * 0.5);
+                const g = nGain('thu_birds', 0);
+                g.gain.setValueAtTime(0.0001, tt);
+                g.gain.linearRampToValueAtTime(0.034 * lvl, tt + 0.03);
+                g.gain.exponentialRampToValueAtTime(0.0001, tt + pair[1]);
+                o.connect(g); g.connect(out);
+                o.start(tt); o.stop(tt + pair[1] + 0.05);
+              });
+            }
+          } else {
+            const f = 320 + rng() * 40;
+            for (let k = 0; k < 3; k++) {
+              const tt = t + k * 0.36;
+              const o = nOsc('thu_birds', 'sine', f);
+              o.frequency.setValueAtTime(f * 0.96, tt);
+              o.frequency.linearRampToValueAtTime(f, tt + 0.1);
+              const g = nGain('thu_birds', 0);
+              g.gain.setValueAtTime(0.0001, tt);
+              g.gain.linearRampToValueAtTime(0.040 * lvl, tt + 0.09);
+              g.gain.exponentialRampToValueAtTime(0.0001, tt + 0.30);
+              const tr = nOsc('thu_birds', 'sine', 5.2 + rng() * 0.8);
+              const trg = nGain('thu_birds', 0.011 * lvl);
+              tr.connect(trg); trg.connect(g.gain);
+              o.connect(g); g.connect(out);
+              o.start(tt); o.stop(tt + 0.34);
+              tr.start(tt); tr.stop(tt + 0.34);
+            }
+          }
+        };
+
+        addPulse('thu_wood', 12.0, 26.0, () => rateMul * gapMul * (0.8 + (1 - h01) * 0.3), triggerWoodKnock);
+        addPulse('thu_birds', 9.0, 22.0, () => rateMul * gapMul * (0.35 + wClear * 0.65), triggerForestBird);
+      }
+
+      // ═══════════════════════════════════════════════════════════════════
+      // 금(金) · 공명 — 풍경 · 산사 종 · 핸드벨 · 핸드팬 · 싱잉볼 (사용자 직접 지정)
+      // ═══════════════════════════════════════════════════════════════════
+      if (dayId === 'fri') {
+        // 1 풍경(風磬) — 바람이 불 때만 (3km/h 이상) 가볍게 스치는 맑은 고음 짤랑임
+        const triggerWindChime = (t) => {
+          nTrig('fri_chime');
+          const cn = chordNotesFor(chordAt(t));
+          const out = nPan('fri_chime', (rng() * 2 - 1) * 0.55, natureBus);
+          const count = 1 + Math.floor(rng() * 3);
+          for (let k = 0; k < count; k++) {
+            const tt = t + k * (0.07 + rng() * 0.10);
+            const iv = cn[Math.floor(rng() * cn.length)] + (rng() < 0.5 ? 24 : 36);
+            const f = midiToFreq(p.rootMidi + iv, p.tuning);
+            [1, 2.66, 5.18].forEach((r, i) => {
+              const fp = f * r;
+              if (fp > 12500) return;
+              const o = nOsc('fri_chime', 'sine', fp * (1 + (rng() - 0.5) * 0.002));
+              const g = nGain('fri_chime', 0);
+              const lvl = [0.030, 0.013, 0.006][i] * softMul * (0.5 + w01 * 0.9) * arcG(t);
+              g.gain.setValueAtTime(0.0001, tt);
+              g.gain.linearRampToValueAtTime(lvl, tt + 0.006);
+              g.gain.exponentialRampToValueAtTime(0.0001, tt + (1.8 - i * 0.4) * decayMul);
+              o.connect(g); g.connect(out);
+              o.start(tt); o.stop(tt + 2.3);
+            });
+          }
+        };
+        if (windOn) addPulse('fri_chime', 2.2, 6.0, () => rateMul * gapMul * (0.3 + w01 * 1.2), triggerWindChime);
+
+        // 2 산사 종소리 — 이벤트 (저음 청동 배음 · 15~20초 감쇠 · 먼 산을 건너옴)
+        const triggerTempleBell = (t) => {
+          nTrig('fri_temple');
+          const out = nPan('fri_temple', 0.22, natureBus);
+          const base = midiToFreq(p.rootMidi - 12, p.tuning);
+          const ratios = [1.0, 2.0, 2.41, 3.0, 4.19, 5.43];
+          const gains = [0.120, 0.070, 0.050, 0.032, 0.020, 0.012];
+          const t60s = [18, 15, 12, 9.5, 7, 5];
+          const beat0 = 0.22 + rng() * 0.25;
+          const det = 1 + (rng() - 0.5) * 0.0015;
+          ratios.forEach((r, i) => {
+            const fp = base * r * det;
+            if (fp > 9000) return;
+            const t60 = Math.min(20, t60s[i] * decayMul);
+            const atk = 0.025 * p.attackMul + i * 0.004;
+            [-0.5, 0.5].forEach((side) => {
+              const o = nOsc('fri_temple', 'sine', fp + side * beat0 * (0.7 + i * 0.2));
+              const g = nGain('fri_temple', 0);
+              const lvl = gains[i] * 0.58 * softMul * (0.62 + (1 - t01) * 0.38) * arcG(t);
+              g.gain.setValueAtTime(0.0001, t);
+              g.gain.linearRampToValueAtTime(lvl, t + atk);
+              g.gain.exponentialRampToValueAtTime(0.0001, t + atk + t60);
+              o.connect(g); g.connect(out);
+              o.start(t); o.stop(t + atk + t60 + 0.1);
+            });
+          });
+          // 종채 타격 — 먼 거리라 아주 부드러운 저역 노이즈
+          const b = nBurstBuf('fri_temple', 0.09, 0.26);
+          const s = ctx.createBufferSource(); st('fri_temple').nodes++; s.buffer = b;
+          const lp = nBq('fri_temple', 'lowpass', 900, 0.8);
+          const g = nGain('fri_temple', 0.030 * softMul);
+          s.connect(lp); lp.connect(g); g.connect(out); s.start(t);
+        };
+
+        // 3 핸드벨 — 이벤트 (따뜻하고 투명한 하모닉 차임)
+        const triggerHandbell = (t) => {
+          nTrig('fri_handbell');
+          const cn = chordNotesFor(chordAt(t));
+          const iv = cn[Math.floor(rng() * cn.length)] + 24;
+          const f = midiToFreq(p.rootMidi + iv, p.tuning);
+          const out = nPan('fri_handbell', (rng() * 2 - 1) * 0.5, natureBus);
+          const ratios = [1, 2.0, 3.0, 4.08, 5.3];
+          const gains = [0.058, 0.030, 0.016, 0.008, 0.004];
+          const t60s = [4.6, 3.2, 2.3, 1.6, 1.0];
+          const det = 1 + (rng() - 0.5) * 0.0018;
+          ratios.forEach((r, i) => {
+            const fp = f * r * det;
+            if (fp > 11000) return;
+            const t60 = clamp(t60s[i] * decayMul, 0.6, 6.0);
+            [-0.45, 0.45].forEach((side) => {
+              const o = nOsc('fri_handbell', 'sine', fp + side * (0.25 + i * 0.09));
+              const g = nGain('fri_handbell', 0);
+              const lvl = gains[i] * 0.56 * softMul * arcG(t);
+              const atk = 0.008 * p.attackMul + i * 0.002;
+              g.gain.setValueAtTime(0.0001, t);
+              g.gain.linearRampToValueAtTime(lvl, t + atk);
+              g.gain.exponentialRampToValueAtTime(0.0001, t + atk + t60);
+              o.connect(g); g.connect(out);
+              o.start(t); o.stop(t + atk + t60 + 0.06);
+            });
+          });
+          // 클래퍼 어택
+          const b = nBurstBuf('fri_handbell', 0.03, 0.2);
+          const s = ctx.createBufferSource(); st('fri_handbell').nodes++; s.buffer = b;
+          const bp = nBq('fri_handbell', 'bandpass', 2800 + rng() * 900, 1.2);
+          const g = nGain('fri_handbell', 0.020 * softMul);
+          s.connect(bp); bp.connect(g); g.connect(out); s.start(t);
+        };
+
+        // 4 핸드팬 — 이벤트 (둥글고 따뜻한 금속 배음 선율 · 호흡 리듬 중심)
+        const triggerHandpanNote = (t, midi, vel) => {
+          const f = midiToFreq(midi, p.tuning);
+          const out = nPan('fri_handpan', clamp((midi - p.rootMidi - 12) * 0.05 + (rng() - 0.5) * 0.2, -0.45, 0.45), natureBus);
+          const ratios = [1, 2.0, 3.0, 4.02, 5.42, 6.8];
+          const gains = [0.080, 0.040, 0.021, 0.012, 0.006, 0.0033];
+          const t60s = [6.4, 4.8, 3.5, 2.5, 1.7, 1.1];
+          const beat = 0.28 + rng() * 0.2;
+          ratios.forEach((r, i) => {
+            const fp = f * r * (1 + (rng() - 0.5) * 0.0012);
+            if (fp > 10000) return;
+            const t60 = clamp(t60s[i] * decayMul, 0.7, 8.0);
+            [-0.5, 0.5].forEach((side) => {
+              const o = nOsc('fri_handpan', 'sine', fp + side * beat * (1 + i * 0.15));
+              const g = nGain('fri_handpan', 0);
+              const lvl = gains[i] * 0.6 * vel * arcG(t);
+              const atk = 0.014 * p.attackMul + i * 0.003;
+              g.gain.setValueAtTime(0.0001, t);
+              g.gain.linearRampToValueAtTime(lvl, t + atk);
+              g.gain.exponentialRampToValueAtTime(0.0001, t + atk + t60);
+              o.connect(g); g.connect(out);
+              o.start(t); o.stop(t + atk + t60 + 0.06);
+            });
+          });
+          // 손가락 말렛 어택 — 둥근 '딩'
+          const b = nBurstBuf('fri_handpan', 0.035, 0.22);
+          const s = ctx.createBufferSource(); st('fri_handpan').nodes++; s.buffer = b;
+          const bp = nBq('fri_handpan', 'bandpass', 1200 + rng() * 700, 1.4);
+          const g = nGain('fri_handpan', 0.020 * vel);
+          s.connect(bp); bp.connect(g); g.connect(out); s.start(t);
+        };
+        const triggerHandpanPhrase = (t) => {
+          nTrig('fri_handpan');
+          const cn = chordNotesFor(chordAt(t));
+          const nn = 2 + Math.floor(rng() * 3);
+          const beat = 60 / Math.max(28, p.bpm);
+          const dir = rng() < 0.5 ? 1 : -1;
+          let idx = Math.floor(rng() * cn.length);
+          let at = t;
+          for (let k = 0; k < nn; k++) {
+            const iv = cn[((idx % cn.length) + cn.length) % cn.length] + 12;
+            triggerHandpanNote(at, p.rootMidi + iv, (k === 0 ? 0.95 : 0.62 + rng() * 0.28) * softMul);
+            idx += dir;
+            at += beat * (1.5 + rng() * 0.6);
+          }
+        };
+
+        // 5 싱잉볼 — 이벤트 (바닥에서 천천히 번지는 미세 맥놀이/비팅 공명)
+        const triggerBowlBed = (t) => {
+          nTrig('fri_bowl');
+          const cn = chordNotesFor(chordAt(t));
+          const midi = p.rootMidi + cn[0] - 12;
+          const f = midiToFreq(midi, p.tuning);
+          const out = nPan('fri_bowl', (rng() * 2 - 1) * 0.28, natureBus);
+          const ratios = [1.0, 2.71, 5.04, 7.62];
+          const gains = [0.062, 0.022, 0.009, 0.004];
+          const t60s = [17, 11, 6.5, 3.8];
+          const beat = 0.2 + rng() * 0.32;
+          const det = 1 + (rng() - 0.5) * 0.0016;
+          ratios.forEach((r, i) => {
+            const fp = f * r * det;
+            if (fp > 9000) return;
+            const t60 = clamp(t60s[i] * decayMul, 2.0, 20.0);
+            const atk = (0.30 + i * 0.08) * p.attackMul;
+            [-0.5, 0.5].forEach((side) => {
+              const o = nOsc('fri_bowl', 'sine', fp + side * beat * (0.75 + i * 0.16));
+              const g = nGain('fri_bowl', 0);
+              const lvl = gains[i] * 0.56 * softMul * arcG(t);
+              g.gain.setValueAtTime(0.0001, t);
+              g.gain.linearRampToValueAtTime(lvl, t + atk);
+              g.gain.exponentialRampToValueAtTime(0.0001, t + atk + t60);
+              o.connect(g); g.connect(out);
+              o.start(t); o.stop(t + atk + t60 + 0.1);
+            });
+          });
+          // 말렛이 바닥을 스치는 아주 부드러운 어택
+          const b = nBurstBuf('fri_bowl', 0.09, 0.30);
+          const s = ctx.createBufferSource(); st('fri_bowl').nodes++; s.buffer = b;
+          const bp = nBq('fri_bowl', 'bandpass', 460 + rng() * 380, 0.85);
+          const g = nGain('fri_bowl', 0.018 * softMul);
+          s.connect(bp); bp.connect(g); g.connect(out); s.start(t);
+        };
+
+        addPulse('fri_temple', 14.0, 30.0, () => rateMul * gapMul * (0.65 + (1 - t01) * 0.35), triggerTempleBell);
+        addPulse('fri_handbell', 5.5, 13.0, () => rateMul * gapMul * (0.8 + wClear * 0.25), triggerHandbell);
+        addPulse('fri_handpan', 9.0, 18.0, () => rateMul * gapMul, triggerHandpanPhrase);
+        addPulse('fri_bowl', 18.0, 34.0, () => rateMul * gapMul * (0.6 + h01 * 0.55), triggerBowlBed);
+      }
+
+      // ═══════════════════════════════════════════════════════════════════
+      // 토(土) · 대지 — 산 능선 바람 · 바위 공명 · 옹기 · 대지 북 · 흙·낙엽 (사용자 직접 지정)
+      // ═══════════════════════════════════════════════════════════════════
+      if (dayId === 'sat') {
+        // 1 산 능선 큰 바람 — 연속 (150~215Hz 느린 중저음 바람 · 바람 연동 · 좌우로 크게 쓸림)
+        {
+          const id = 'sat_ridge';
+          const lvl = 0.055 * (0.16 + w01 * 1.30) * (0.78 + softMul * 0.22);
+          const sweep = nOscRun(id, 'sine', 0.033 + w01 * 0.016);
+          [[-0.42, 'brown', 150, 0.46], [0.42, 'pink', 215, 0.5]].forEach((row, i) => {
+            const src = nBuf(id, row[1]);
+            const f = nBq(id, 'bandpass', row[2], row[3]);
+            const g = nGain(id, lvl * (i === 0 ? 1.05 : 0.8));
+            const sg = nGain(id, lvl * 0.5);
+            sweep.connect(sg); sg.connect(g.gain);
+            const fg = nGain(id, 55);
+            sweep.connect(fg); fg.connect(f.frequency);
+            const out = nPan(id, row[0], natureBus);
+            if (out && out.pan) {
+              const panL = nOscRun(id, 'sine', 0.027 + i * 0.009);
+              const pg = nGain(id, i === 0 ? 0.22 : -0.22);
+              panL.connect(pg); pg.connect(out.pan); panL.start(now);
+            }
+            src.connect(f); f.connect(g); g.connect(out);
+            src.start(now, i * 3.1);
+          });
+          sweep.start(now);
+        }
+
+        // 2 동굴·바위 저역 공명 — 연속 (50~90Hz 극저음 대지의 숨결)
+        {
+          const id = 'sat_cave';
+          const mix = nGain(id, 1);
+          [[55, 0.030], [62.5, 0.022], [82.4, 0.014]].forEach((row) => {
+            const o = nOscRun(id, 'sine', row[0]);
+            const g = nGain(id, row[1]);
+            o.connect(g); g.connect(mix); o.start(now);
+          });
+          const n = nBuf(id, 'brown');
+          const lp = nBq(id, 'lowpass', 92, 0.7);
+          const ng = nGain(id, 0.042);
+          n.connect(lp); lp.connect(ng); ng.connect(mix); n.start(now);
+          const g = nGain(id, 0.9);
+          nLfo(id, 0.045 + rng() * 0.01, g.gain, 0.24);
+          const out = nPan(id, 0, natureBus);
+          mix.connect(g); g.connect(out);
+        }
+
+        // 3 도자기·옹기 울림 — 이벤트 (둥글고 둔탁하고 따뜻한 속울림)
+        const triggerClay = (t) => {
+          nTrig('sat_clay');
+          const out = nPan('sat_clay', (rng() * 2 - 1) * 0.5, natureBus);
+          const f0 = 140 + rng() * 44;
+          const det = 1 + (rng() - 0.5) * 0.01;
+          const modes = [[1.0, 0.070, 1.9], [1.74, 0.032, 1.25], [2.92, 0.014, 0.72]];
+          modes.forEach((m, i) => {
+            const o = nOsc('sat_clay', 'sine', f0 * m[0] * det);
+            o.frequency.setValueAtTime(f0 * m[0] * det * 1.05, t);
+            o.frequency.exponentialRampToValueAtTime(f0 * m[0] * det, t + 0.06);
+            const g = nGain('sat_clay', 0);
+            const lvl = m[1] * softMul * (0.55 + h01 * 0.35) * arcG(t);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(lvl, t + 0.012 + i * 0.006);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.012 + m[2] * decayMul);
+            o.connect(g); g.connect(out);
+            o.start(t); o.stop(t + m[2] * decayMul + 0.15);
+          });
+          // 옹기 아가리의 둔탁한 숨
+          const b = nBurstBuf('sat_clay', 0.18, 0.24);
+          const s = ctx.createBufferSource(); st('sat_clay').nodes++; s.buffer = b;
+          const lp = nBq('sat_clay', 'lowpass', 520, 0.9);
+          const g = nGain('sat_clay', 0.045 * softMul);
+          s.connect(lp); lp.connect(g); g.connect(out); s.start(t);
+        };
+
+        // 4 먼 대지 북 — 이벤트 (20~40초마다 심장처럼 단 한 번 · 수면용 극소)
+        const triggerEarthDrum = (t) => {
+          nTrig('sat_drum');
+          const out = nPan('sat_drum', (rng() * 2 - 1) * 0.18, natureBus);
+          const f0 = 66 + rng() * 14;
+          const o = nOsc('sat_drum', 'sine', f0 * 1.4);
+          o.frequency.setValueAtTime(f0 * 1.4, t);
+          o.frequency.exponentialRampToValueAtTime(f0 * 0.62, t + 0.17);
+          const g = nGain('sat_drum', 0);
+          const pk = 0.10 * softMul * (u === 'sleep' ? 0.6 : 1.0) * arcG(t);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(pk, t + 0.018 * p.attackMul);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 2.5 * decayMul);
+          o.connect(g); g.connect(out);
+          o.start(t); o.stop(t + 2.6 * decayMul + 0.1);
+          // 북가죽 어택 — 아주 부드러운 저역 노이즈
+          const b = nBurstBuf('sat_drum', 0.16, 0.22);
+          const s = ctx.createBufferSource(); st('sat_drum').nodes++; s.buffer = b;
+          const lp = nBq('sat_drum', 'lowpass', 200, 0.8);
+          const ng = nGain('sat_drum', 0.035 * (u === 'sleep' ? 0.6 : 1));
+          s.connect(lp); lp.connect(ng); ng.connect(out); s.start(t);
+        };
+
+        // 5 마른 흙·낙엽의 미세한 기척 — 연속 + 미세 알갱이 (고역 1.2~2.8kHz · 바람 연동)
+        {
+          const id = 'sat_soil';
+          const lvl = 0.011 * (0.08 + w01 * 1.2) * (0.55 + wClear * 0.45) * softMul;
+          [-0.36, 0.36].forEach((pan, i) => {
+            const src = nBuf(id, 'white');
+            const hp = nBq(id, 'highpass', 1200, 0.6);
+            const bp = nBq(id, 'bandpass', i === 0 ? 1900 : 2500, 0.85);
+            const g = nGain(id, lvl);
+            nLfo(id, 0.17 + i * 0.06, g.gain, lvl * 0.42);
+            const out = nPan(id, pan, natureBus);
+            src.connect(hp); hp.connect(bp); bp.connect(g); g.connect(out);
+            src.start(now, i * 1.1);
+          });
+          const grain = (t) => {
+            nTrig('sat_soil');
+            const b = nBurstBuf('sat_soil', 0.014 + rng() * 0.03, 0.22);
+            const s = ctx.createBufferSource(); st('sat_soil').nodes++; s.buffer = b;
+            const bp = nBq('sat_soil', 'bandpass', 950 + rng() * 1500, 1.5);
+            const g = nGain('sat_soil', (0.010 + rng() * 0.018) * softMul);
+            const out = nPan('sat_soil', (rng() * 2 - 1) * 0.6, natureBus);
+            s.connect(bp); bp.connect(g); g.connect(out);
+            s.start(t);
+          };
+          stepFns.push((t) => { if (rng() < 0.10 * rateMul * gapMul * (0.15 + w01 * 1.25)) grain(t + rng() * 0.2); });
+        }
+
+        addPulse('sat_clay', 6.0, 14.0, () => rateMul * gapMul * (0.8 + h01 * 0.3), triggerClay);
+        addPulse('sat_drum', 20.0, 40.0, () => rateMul * gapMul * (0.7 + (1 - t01) * 0.25), triggerEarthDrum);
+      }
+
+      // ── 스케줄러: 연속 확률 층(stepFns) + 간격 층(pulses) ─────────────
+      function scheduleEvents(startTime, endTime) {
+        for (let j = 0; j < stepFns.length; j++) {
+          const fn = stepFns[j];
+          for (let t = startTime; t < endTime; t += 0.22) {
+            try { fn(t); } catch (e) { if (N_ERR.length < 20) N_ERR.push('step:' + String(e)); }
+          }
+        }
+        for (let j = 0; j < pulses.length; j++) {
+          const q = pulses[j];
+          const rate = Math.max(0.05, q.rateFn());
+          if (q.next === null) q.next = startTime + (q.minS + rng() * (q.maxS - q.minS)) * (0.5 + rng() * 0.5);
+          else if (q.next < startTime - 1) q.next = startTime + 0.2 + rng() * Math.min(2, q.maxS);
+          let guard = 0;
+          while (q.next < endTime && guard++ < 500) {
+            try { q.fn(q.next); } catch (e) { if (N_ERR.length < 20) N_ERR.push('pulse:' + String(e)); }
+            q.next += (q.minS + rng() * (q.maxS - q.minS)) / rate;
+          }
+        }
+      }
+
+      return { scheduleEvents, stats: S_MAP, errors: N_ERR };
     }
 
-    // Day-specific nature vocal layer (자연음 보컬층)
-    if (p.day.id === 'tue') {
-      const rumble = register(ctx.createBufferSource());
-      rumble.buffer = noiseKit.brown;
-      rumble.loop = true;
-      const rf = ctx.createBiquadFilter();
-      rf.type = 'bandpass';
-      rf.frequency.value = 285;
-      rf.Q.value = 0.55;
-      const rg = ctx.createGain();
-      rg.gain.value = 0.36;
-      const emberLfo = register(ctx.createOscillator());
-      emberLfo.frequency.value = 0.11;
-      const elg = ctx.createGain();
-      elg.gain.value = 0.08;
-      emberLfo.connect(elg); elg.connect(rg.gain);
-      rumble.connect(rf); rf.connect(rg); rg.connect(natureBus);
-      rumble.start(now); emberLfo.start(now);
-    }
-    if (p.day.id === 'wed') {
-      [-0.45, 0.45].forEach((pan, i) => {
-        const water = register(ctx.createBufferSource());
-        water.buffer = noiseKit.pink;
-        water.loop = true;
-        const wf = ctx.createBiquadFilter();
-        wf.type = 'bandpass';
-        wf.frequency.value = i === 0 ? 540 : 780;
-        wf.Q.value = 0.65;
-        const lfo = register(ctx.createOscillator());
-        lfo.frequency.value = i === 0 ? 0.19 : 0.27;
-        const lg = ctx.createGain(); lg.gain.value = 240;
-        lfo.connect(lg); lg.connect(wf.frequency);
-        const wg = ctx.createGain(); wg.gain.value = 0.11;
-        water.connect(wf); wf.connect(wg); wg.connect(makePanner(pan, natureBus));
-        water.start(now); lfo.start(now);
-      });
-    }
-    if (p.day.id === 'sat') {
-      const earth = register(ctx.createOscillator());
-      earth.type = 'sine';
-      earth.frequency.value = midiToFreq(p.rootMidi - 12, p.tuning);
-      const eg = ctx.createGain(); eg.gain.value = 0.14;
-      earth.connect(eg); eg.connect(natureBus);
-      earth.start(now);
-    }
+    const nature = createNatureBed();
 
     // Evolving harmonic pad / cello chord voices (바닥 드론 · 패드층) — v4: 활 압력 · 송진 마찰 · 몸통 포먼트
     function triggerChordPad(t, deg, dur, ar) {
@@ -1801,44 +2805,6 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
           });
         });
       }
-    }
-
-    // Helper: schedule a stereo organic ember pop / soft wood settle
-    function triggerCrackle(t, isDeep) {
-      const dur = isDeep ? (0.045 + rng() * 0.05) : (0.012 + rng() * 0.026);
-      const len = Math.floor(ctx.sampleRate * dur);
-      const b = ctx.createBuffer(1, len, ctx.sampleRate);
-      const d = b.getChannelData(0);
-      for (let i = 0; i < len; i++) {
-        d[i] = (rng() * 2 - 1) * Math.exp(-i / (len * (isDeep ? 0.32 : 0.16)));
-      }
-      const s = ctx.createBufferSource();
-      s.buffer = b;
-      const bp = ctx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.value = isDeep ? (420 + rng() * 480) : (1400 + rng() * 2800);
-      bp.Q.value = isDeep ? 1.1 : 1.7;
-      const g = ctx.createGain();
-      g.gain.value = (isDeep ? 0.22 : 0.12) + rng() * 0.16;
-      s.connect(bp); bp.connect(g); g.connect(makePanner((rng() * 2 - 1) * 0.65, natureBus));
-      s.start(t);
-    }
-
-    // Helper: soft distant morning bird chirp (Sunday)
-    function triggerBird(t) {
-      const osc = ctx.createOscillator();
-      osc.type = 'sine';
-      const base = 1850 + rng() * 1100;
-      osc.frequency.setValueAtTime(base, t);
-      osc.frequency.exponentialRampToValueAtTime(base * (1.12 + rng() * 0.12), t + 0.09);
-      osc.frequency.exponentialRampToValueAtTime(base * 0.94, t + 0.24);
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(0.028, t + 0.04);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
-      const pan = makePanner((rng() * 2 - 1) * 0.7, natureBus);
-      osc.connect(g); g.connect(pan);
-      osc.start(t); osc.stop(t + 0.32);
     }
 
     // Helper: v4 물리 모델링 악기 보이스 (스테레오 필드 · 벨로시티)
@@ -2106,19 +3072,8 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
         while (chordSegs.length > 8 && chordSegs[0].end < startTime - 20) chordSegs.shift();
       }
 
-      // Organic stereo nature events
-      for (let t = startTime; t < endTime; t += 0.22) {
-        if (p.day.id === 'tue') {
-          if (rng() < 0.20) triggerCrackle(t + rng() * 0.20, false);
-          if (rng() < 0.045) triggerCrackle(t + rng() * 0.18, true);
-        }
-        if (p.day.id === 'sun' && rng() < 0.022) triggerBird(t + rng() * 0.18);
-        if (p.day.id === 'fri' && rng() < 0.018) {
-          const cn = chordNotesFor(chordAt(t));
-          const ar = arcAt(p, t - epoch, isLive, durationSec);
-          triggerNote(t, 'singing_bowl', p.rootMidi + cn[Math.floor(rng() * cn.length)] + 12, 0.85 * ar.g, natureBus);
-        }
-      }
+      // v6 — 7요일 × 5층 자연 보컬 스케줄 (연속 층은 createNatureBed에서 이미 울리고, 이벤트 층을 여기서 잇는다)
+      nature.scheduleEvents(startTime, endTime);
 
       // v4 보조 공명 악기 — 서로소에 가까운 비대칭 간격으로 어긋나 흐르는 공명 (반복감 최소화)
       if (p.aux !== 'none' && p.auxVol > 0) {
@@ -2191,6 +3146,8 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
 
     return {
       scheduleSpan,
+      natureStats: () => JSON.parse(JSON.stringify(nature.stats)),
+      natureErrors: () => nature.errors.slice(),
       setVolume: (v) => {
         try {
           master.gain.setTargetAtTime(Math.max(0.0001, v), ctx.currentTime, 0.06);
@@ -2379,6 +3336,9 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     document.getElementById('exportLabel').textContent = `${fmtDur(p.duration)} WAV 저장`;
     document.getElementById('seasonDesc').textContent = `${p.season.name} · ${p.scaleLabel}`;
     document.getElementById('dayVoiceDesc').textContent = p.day.voice;
+    const dayLayerList = NATURE_LAYERS[p.day.id] || [];
+    const dayLayersEl = document.getElementById('dayLayers');
+    if (dayLayersEl) dayLayersEl.innerHTML = dayLayerList.map((l, i) => `<span class="layer-tag" title="${l.desc}"><span class="lt-n">${i + 1}</span>${l.name}</span>`).join('');
     document.getElementById('vesselSub').textContent = `${p.day.label}(${p.day.el}) · ${p.weather.label} ${p.temp}℃`;
     tuningBtn.textContent = `${p.tuning} Hz`;
     tuningBtn.classList.toggle('active', p.tuning === 432);
@@ -2449,15 +3409,16 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
 
     document.getElementById('readout').innerHTML = `
       <div class="ro-item ro-full"><span>용도 모드</span><strong>${p.usage.label} — ${p.usage.desc}</strong></div>
+      <div class="ro-item ro-full"><span>요일의 자연 보컬 5층 — ${p.day.label}(${p.day.el})</span><strong>${(NATURE_LAYERS[p.day.id] || []).map((l, i) => `${i + 1}. ${l.name}`).join(' · ')}</strong></div>
       <div class="ro-item"><span>기준 음정 / 음계</span><strong>${p.rootName} · ${p.scaleLabel}${p.scaleKey === 'auto' ? ' · 자동' : ''} (${p.tuning}Hz)</strong></div>
       <div class="ro-item"><span>호흡 템포</span><strong>${p.bpm} BPM${p.bpmAuto ? ' · 온도 자동' : ' · 직접'}${p.usageId === 'meditation' ? '' : ` · 기본 ${p.baseBpm} ×${p.usage.bpmMul}`}</strong></div>
       <div class="ro-item"><span>여백 밀도 / 쉼표 확률</span><strong>${p.density}% · ${Math.round(p.silenceProb * 100)}%${p.usageId === 'meditation' ? '' : ` · 기본 ${p.baseDensity}%`}</strong></div>
       <div class="ro-item"><span>곡 흐름</span><strong>${ARCS[p.arc].label}</strong></div>
       <div class="ro-item"><span>잔향 / 밝기</span><strong>${p.reverbSec}초 · 깊이 ${p.effReverbPct}% · ${Math.round(p.cutoffHz)} Hz</strong></div>
-      <div class="ro-item"><span>3층 편곡 믹서</span><strong>주 ${Math.round(p.leadVol * 100 + 1e-9)} · 공명 ${Math.round(p.auxVol * 100 + 1e-9)} · 드론 ${Math.round(p.droneVol * 100 + 1e-9)} · 자연 ${Math.round(p.natureVol * 100 + 1e-9)}%</strong></div>
+      <div class="ro-item"><span>3층 편곡 믹서</span><strong>주 ${Math.round(p.leadVol * 100 + 1e-9)} · 공명 ${Math.round(p.auxVol * 100 + 1e-9)} · 드론 ${Math.round(p.droneVol * 100 + 1e-9)} · 자연 보컬 ${Math.round(p.natureVol * 100 + 1e-9)}%</strong></div>
       <div class="ro-item"><span>씨앗 (Seed)</span><strong>${p.seed}${p.seedCustom ? ' · 직접' : ' · 자동'}</strong></div>
       <div class="ro-item"><span>공기감 마스터</span><strong>${p.masterAir ? `ON · 150 +${p.airLowDb} / 320 −0.8 / 10.5k +${p.airHighDb} dB` : 'OFF'}</strong></div>
-      <div class="ro-version">엔진 v5 · 용도 3모드(수면용·명상용·감상용) — v4 물리 모델링 유지 · Karplus-Strong 현 · 모달 금속 공명 · 비대칭 루프</div>
+      <div class="ro-version">엔진 v6 · 7요일 5중 자연 보컬 + 용도 3모드(수면용·명상용·감상용) — v4 물리 모델링 유지 · Karplus-Strong 현 · 모달 금속 공명 · 비대칭 루프</div>
     `;
   }
 
