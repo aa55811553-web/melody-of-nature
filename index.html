@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ko" data-wide data-version="v4">
+<html lang="ko" data-wide data-version="v5">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="v4">
+<meta name="app-version" content="v5">
 <title>무용함의 멜로디</title>
 <meta name="theme-color" content="#181814">
 <meta name="color-scheme" content="dark light">
@@ -15,9 +15,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="무용함의 멜로디">
 <meta name="description" content="스스로 그러함 · 자연 보컬 명상 악기">
+
 <!--
-  무용함의 멜로디 — v4 (2026-12-22)
+  무용함의 멜로디 — v5 (2026-12-22)
   저작권 0% · 순수 Web Audio API 절차적 합성 · 무보컬 명상 악기
+  v5: 같은 씨앗·자연 변수 그대로, 용도 3모드(수면용·명상용·감상용) — 모드별 BPM·톤·리버브·여백·4채널 볼륨 프로필 · 재생 중 끊김 없는 실시간 전환 · WAV 저장·파일명 반영
   v4: 물리 모델링 음색 엔진 — Karplus-Strong 현(하프·하모닉스·가야금) · 모달 금속(싱잉볼) · 비조화 펠트 피아노 · 대금 숨결 · 첼로 활 질감 · 비대칭(서로소) 루프 · 목조 다실 리버브
   v3: 접히는 `세부 조율` 서랍 — 조성/음계/BPM/여백 밀도/곡 흐름(아크) · 3층 편곡 믹서 · 공간감/톤 · 씨앗(재현) · 공기감 마스터
 -->
@@ -651,6 +653,56 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
   padding: 0 12px;
   border-bottom: 1px solid var(--line);
 }
+/* v5 — 용도 모드 선택 (수면용 · 명상용 · 감상용) */
+.usage-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.usage-modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: 420px;
+}
+.usage-btn {
+  min-height: 46px;
+  padding: 0 8px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.92rem;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color .25s ease, background .25s ease, color .25s ease, transform .14s ease;
+}
+.usage-btn:active { transform: scale(0.97); }
+.usage-btn.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 500;
+}
+.usage-desc {
+  min-height: 1.2em;
+  margin: 0;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--muted);
+  letter-spacing: -0.005em;
+}
+.ro-item.ro-full { grid-column: 1 / -1; }
+@media (max-width: 360px) {
+  .usage-btn { font-size: 0.86rem; }
+}
 </style>
 </head>
 <body>
@@ -672,6 +724,15 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
       <span class="vessel-sub" id="vesselSub">화(火) · 불씨와 겨울 바람</span>
       <span class="vessel-time" id="vesselTime"></span>
     </button>
+
+    <div class="usage-block">
+      <div class="usage-modes" id="usageModes" role="group" aria-label="소리의 용도 모드">
+        <button type="button" class="usage-btn" id="usageSleep" data-usage="sleep" aria-pressed="false" title="깊은 이완 · 느린 호흡 · 따뜻한 저역">수면용</button>
+        <button type="button" class="usage-btn" id="usageMeditation" data-usage="meditation" aria-pressed="true" title="기본값 · 현재 v4 균형">명상용</button>
+        <button type="button" class="usage-btn" id="usageListening" data-usage="listening" aria-pressed="false" title="또렷한 선율 · 밝은 배음 · 풍부한 악기 결">감상용</button>
+      </div>
+      <p class="usage-desc" id="usageDesc">기본값 · 현재 v4 균형</p>
+    </div>
 
     <div class="now-meta" id="nowMeta"></div>
 
@@ -773,7 +834,7 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
   <!-- 5. v3 세부 조율 서랍 (기본은 접힘) -->
   <details class="drawer" id="tuneDrawer">
     <summary>
-      <h2>세부 조율 <span class="ver-badge">v4 · 물리 모델링</span></h2>
+      <h2>세부 조율 <span class="ver-badge">v5 · 3모드</span></h2>
       <span class="drawer-hint"><span class="dh-text">조성 · 음계 · 믹서 · 공기감</span><span class="chev" aria-hidden="true">▾</span></span>
     </summary>
     <div class="drawer-body">
@@ -867,6 +928,7 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
             <input id="mixNature" type="range" min="0" max="100" step="5" value="70">
           </div>
         </div>
+        <span class="hint">여기 값은 기본값이에요. 위에서 고른 용도 모드(수면용·명상용·감상용) 프로필이 실시간으로 곱해져요.</span>
       </div>
 
       <!-- 3) 공간 · 씨앗 · 마스터링 -->
@@ -921,7 +983,7 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
 
 <script>
 (() => {
-  const APP_VERSION = 'v4';
+  const APP_VERSION = 'v5';
   const DAYS = [
     { id: 'sun', label: '일', el: '햇살', voice: '먼 새소리 + 햇살 공기감' },
     { id: 'mon', label: '월', el: '달빛', voice: '밤바람 + 고요한 풀벌레' },
@@ -939,8 +1001,8 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     winter: { name: '겨울', mode: 'Aeolian', modeKey: 'aeolian', intervals: [0, 2, 3, 5, 7, 8, 10], prog: [0, 5, 2, 6], baseSilence: 0.48, bright: 0.82 }
   };
 
-  // v3 — 직접 고르는 음계 (Mode). 자동이면 계절 음계를 따름
-  const MODES = {
+  // v3 — 직접 고르는 음계 (Mode). 자동이면 계절 음계를 따름 (v5: 용도 모드와 구분하려고 내부 이름만 SCALES)
+  const SCALES = {
     aeolian:    { label: '에올리안', intervals: [0, 2, 3, 5, 7, 8, 10], prog: [0, 5, 2, 6], baseSilence: 0.48, bright: 0.82 },
     dorian:     { label: '도리안', intervals: [0, 2, 3, 5, 7, 9, 10], prog: [0, 3, 6, 0], baseSilence: 0.42, bright: 0.94 },
     lydian:     { label: '리디안', intervals: [0, 2, 4, 6, 7, 9, 11], prog: [0, 1, 6, 4], baseSilence: 0.36, bright: 1.18 },
@@ -967,6 +1029,31 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
       [0.50, { f: 0.82, g: 0.90, s: 0.08, b: 0.88 }],
       [1.00, { f: 0.55, g: 0.72, s: 0.20, b: 0.68 }]
     ] }
+  };
+
+  // v5 — 용도 3모드 프로필: 같은 씨앗·자연 변수 그대로 소리의 결만 바꾼다
+  const USAGE_MODES = {
+    meditation: {
+      id: 'meditation', label: '명상용', desc: '기본값 · 현재 v4 균형',
+      bpmMul: 1.00, toneMul: 1.00, reverbMul: 1.00, decayMul: 1.00, densityMul: 1.00,
+      leadMul: 1.00, auxMul: 1.00, droneMul: 1.00, natureMul: 1.00,
+      attackMul: 1.00, bowlSoft: 1.00, brightMul: 1.00,
+      airLowDb: 1.3, airHighDb: 1.8, modeLpHz: 24000, modeTiltDb: 0
+    },
+    sleep: {
+      id: 'sleep', label: '수면용', desc: '깊은 이완 · 느린 호흡 · 따뜻한 저역',
+      bpmMul: 0.76, toneMul: 0.70, reverbMul: 1.20, decayMul: 1.15, densityMul: 0.55,
+      leadMul: 0.55, auxMul: 0.85, droneMul: 1.25, natureMul: 1.20,
+      attackMul: 1.85, bowlSoft: 0.60, brightMul: 0.74,
+      airLowDb: 1.7, airHighDb: 0.4, modeLpHz: 2400, modeTiltDb: -2.2
+    },
+    listening: {
+      id: 'listening', label: '감상용', desc: '또렷한 선율 · 밝은 배음 · 풍부한 악기 결',
+      bpmMul: 1.14, toneMul: 1.25, reverbMul: 0.82, decayMul: 0.88, densityMul: 1.30,
+      leadMul: 1.28, auxMul: 1.15, droneMul: 0.78, natureMul: 0.65,
+      attackMul: 0.85, bowlSoft: 1.08, brightMul: 1.14,
+      airLowDb: 1.0, airHighDb: 2.6, modeLpHz: 24000, modeTiltDb: 2.0
+    }
   };
 
   const AUX_OPTIONS = {
@@ -1032,7 +1119,8 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     inst_pad: '1',
     // v3 세부 조율 기본값
     root: 'auto',
-    mode: 'auto',
+    scale: 'auto',        // v5 — 음계 저장키 (v4까지 mol_mode였음)
+    mode: 'meditation',   // v5 — 용도 모드 (mol_mode): meditation | sleep | listening
     bpmAuto: '1',
     bpm: '45',
     density: '55',
@@ -1049,6 +1137,18 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     seed: '',
     masterAir: '1'
   };
+
+  // v5 — 저장키 충돌 해소: v4까지 mol_mode는 '음계'였으므로, 음계 값이면 mol_scale로 옮기고 mol_mode는 용도 모드 전용으로 비운다
+  const SCALE_KEYS = ['auto'].concat(Object.keys(SCALES));
+  (function migrateScaleKey() {
+    try {
+      const oldMode = localStorage.getItem('mol_mode');
+      if (oldMode !== null && SCALE_KEYS.indexOf(oldMode) !== -1) {
+        if (localStorage.getItem('mol_scale') === null) localStorage.setItem('mol_scale', oldMode);
+        localStorage.removeItem('mol_mode');
+      }
+    } catch {}
+  })();
 
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
   function intOr(v, fb) { const n = parseInt(v, 10); return Number.isFinite(n) ? n : fb; }
@@ -1082,47 +1182,62 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     const volume = volumePct / 100;
     const insts = INSTRUMENTS.filter(i => getVal('inst_' + i.id) === '1').map(i => i.id);
 
-    // v3 — 조성 · 음계
+    // v5 — 용도 모드 (수면용 · 명상용 · 감상용)
+    const usageId = USAGE_MODES[getVal('mode')] ? getVal('mode') : 'meditation';
+    const usage = USAGE_MODES[usageId];
+
+    // v3 — 조성 · 음계 (v5: 저장키 mol_scale)
     const rootKey = ROOT_PC[getVal('root')] !== undefined ? getVal('root') : 'auto';
-    const modeKey = MODES[getVal('mode')] ? getVal('mode') : 'auto';
-    const mood = modeKey === 'auto' ? season : MODES[modeKey];
-    const modeLabel = modeKey === 'auto' ? MODES[season.modeKey].label : mood.label;
+    const scaleKey = SCALES[getVal('scale')] ? getVal('scale') : 'auto';
+    const mood = scaleKey === 'auto' ? season : SCALES[scaleKey];
+    const scaleLabel = scaleKey === 'auto' ? SCALES[season.modeKey].label : mood.label;
     const rootMidi = rootKey !== 'auto' ? 48 + ROOT_PC[rootKey] : (MONTH_ROOTS[month] || 50);
     const rootName = NOTE_NAMES[rootMidi % 12] + (Math.floor(rootMidi / 12) - 1);
 
-    // v3 — 호흡 빠르기
+    // v3 — 호흡 빠르기 (v5: 용도 모드 배율, 수면 하한 28 · 감상 상한 68 BPM)
     const bpmAuto = getVal('bpmAuto') !== '0';
     const autoBpm = Math.round(clamp(39 + (temp + 10) * 0.40, 36, 60));
     const bpmManual = clamp(intOr(getVal('bpm'), 45), 34, 64);
-    const bpm = bpmAuto ? autoBpm : bpmManual;
+    const baseBpm = bpmAuto ? autoBpm : bpmManual;
+    const bpm = clamp(Math.round(baseBpm * usage.bpmMul), 28, 68);
 
-    // v3 — 여백 밀도 · 곡 흐름
-    const density = clamp(intOr(getVal('density'), 55), 20, 100);
+    // v3 — 여백 밀도 · 곡 흐름 (v5: density × mode.densityMul)
+    const baseDensity = clamp(intOr(getVal('density'), 55), 20, 100);
+    const density = clamp(Math.round(baseDensity * usage.densityMul), 20, 100);
     const arc = ARCS[getVal('arc')] ? getVal('arc') : 'steady';
 
-    // v3 — 3층 편곡 믹서
+    // v3 — 3층 편곡 믹서 (v5: 모드별 배율을 실효 볼륨에 적용)
     const aux = AUX_OPTIONS[getVal('aux')] ? getVal('aux') : 'none';
-    const leadVol = clamp(intOr(getVal('volLead'), 85), 0, 100) / 100;
-    const auxVol = clamp(intOr(getVal('volAux'), 45), 0, 100) / 100;
-    const droneVol = clamp(intOr(getVal('volDrone'), 65), 0, 100) / 100;
-    const natureVol = clamp(intOr(getVal('volNature'), 70), 0, 100) / 100;
+    const baseLeadVol = clamp(intOr(getVal('volLead'), 85), 0, 100) / 100;
+    const baseAuxVol = clamp(intOr(getVal('volAux'), 45), 0, 100) / 100;
+    const baseDroneVol = clamp(intOr(getVal('volDrone'), 65), 0, 100) / 100;
+    const baseNatureVol = clamp(intOr(getVal('volNature'), 70), 0, 100) / 100;
+    const leadVol = clamp(baseLeadVol * usage.leadMul, 0, 1.35);
+    const auxVol = clamp(baseAuxVol * usage.auxMul, 0, 1.35);
+    const droneVol = clamp(baseDroneVol * usage.droneMul, 0, 1.35);
+    const natureVol = clamp(baseNatureVol * usage.natureMul, 0, 1.35);
 
-    // v3 — 공간감(리버브 깊이)
+    // v3 — 공간감(리버브 깊이) (v5: reverbMul · decayMul)
     const reverbAuto = getVal('reverbAuto') !== '0';
     const reverbManual = clamp(intOr(getVal('reverb'), 50), 0, 100);
     const autoWet = 0.30 + (humid / 100) * 0.38;
     const autoReverbPct = Math.round(clamp((autoWet - 0.30) / 0.38, 0, 1) * 100);
     const reverbPct = reverbAuto ? autoReverbPct : reverbManual;
-    const wetLevel = reverbAuto ? autoWet : (0.05 + (reverbManual / 100) * 0.80);
-    const reverbSec = +clamp(reverbAuto ? (2.2 + (humid / 100) * 5.2) : (1.8 + (reverbManual / 100) * 5.2), 1.6, 7.5).toFixed(1);
+    const baseWetLevel = reverbAuto ? autoWet : (0.05 + (reverbManual / 100) * 0.80);
+    const wetLevel = clamp(baseWetLevel * usage.reverbMul, 0, 0.97);
+    const effReverbPct = clamp(Math.round(reverbPct * usage.reverbMul), 0, 100);
+    const baseReverbSec = clamp(reverbAuto ? (2.2 + (humid / 100) * 5.2) : (1.8 + (reverbManual / 100) * 5.2), 1.6, 7.5);
+    const reverbSec = +clamp(baseReverbSec * usage.decayMul, 1.6, 7.5).toFixed(1);
 
-    // v3 — 톤 따뜻함(필터 밝기)
+    // v3 — 톤 따뜻함(필터 밝기) (v5: toneMul)
     const toneAuto = getVal('toneAuto') !== '0';
     const toneManual = clamp(intOr(getVal('tone'), 50), 0, 100);
     const autoCutoff = Math.round(clamp((700 + (humid < 45 ? 700 : 250) + wind * 28) * mood.bright * weather.lpf, 420, 2800));
     const manualCutoff = Math.round(400 * Math.pow(2800 / 400, toneManual / 100));
-    const cutoffHz = toneAuto ? autoCutoff : manualCutoff;
-    const tonePct = toneAuto ? Math.round(clamp(Math.log(cutoffHz / 400) / Math.log(7), 0, 1) * 100) : toneManual;
+    const baseCutoffHz = toneAuto ? autoCutoff : manualCutoff;
+    const cutoffHz = Math.round(clamp(baseCutoffHz * usage.toneMul, 320, 3600));
+    const tonePct = toneAuto ? Math.round(clamp(Math.log(baseCutoffHz / 400) / Math.log(7), 0, 1) * 100) : toneManual;
+    const effTonePct = Math.round(clamp(Math.log(Math.max(320, cutoffHz) / 400) / Math.log(7), 0, 1) * 100);
 
     // v3 — 씨앗(Seed) · 공기감 마스터
     const masterAir = getVal('masterAir') !== '0';
@@ -1131,18 +1246,22 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     const seedCustom = Number.isFinite(seedStored) && seedStored > 0;
     const seed = seedCustom ? seedStored : legacySeed;
 
-    // v2 시절 여백 확률 공식 + v3 여백 밀도(55%가 예전 기본값과 같음)
+    // v2 시절 여백 확률 공식 + v3 여백 밀도(55%가 예전 기본값과 같음) — v5: 실효 density 사용
     const silenceProb = clamp(mood.baseSilence + wMod.silenceAdj + (temp <= 2 ? 0.05 : 0) + (55 - density) * 0.012, 0.12, 0.95);
 
     return {
       seasonKey, season, month, week, wMod, day, temp, humid, wind,
       weather, tuning, duration, volume, volumePct, insts,
-      rootKey, modeKey, mood, modeLabel, rootMidi, rootName,
-      bpmAuto, autoBpm, bpmManual, bpm, density, arc,
-      aux, leadVol, auxVol, droneVol, natureVol,
-      reverbAuto, reverbManual, reverbPct, wetLevel, reverbSec,
-      toneAuto, toneManual, autoCutoff, manualCutoff, cutoffHz, tonePct,
-      masterAir, seed, seedCustom, silenceProb
+      usageId, usage, usageLabel: usage.label,
+      rootKey, scaleKey, mood, scaleLabel, rootMidi, rootName,
+      bpmAuto, autoBpm, bpmManual, baseBpm, bpm, baseDensity, density, arc,
+      aux, baseLeadVol, baseAuxVol, baseDroneVol, baseNatureVol,
+      leadVol, auxVol, droneVol, natureVol,
+      reverbAuto, reverbManual, reverbPct, effReverbPct, baseWetLevel, wetLevel, baseReverbSec, reverbSec,
+      toneAuto, toneManual, autoCutoff, manualCutoff, baseCutoffHz, cutoffHz, tonePct, effTonePct,
+      masterAir, seed, seedCustom, silenceProb,
+      attackMul: usage.attackMul, bowlSoft: usage.bowlSoft, brightMul: usage.brightMul,
+      airLowDb: usage.airLowDb, airHighDb: usage.airHighDb, modeLpHz: usage.modeLpHz, modeTiltDb: usage.modeTiltDb
     };
   }
 
@@ -1331,7 +1450,8 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
   }
 
   function layerGain(v) {
-    return Math.pow(clamp(v, 0, 1), 1.25);
+    // v5 — 감상용(주선율 ×1.28 등)이 100%를 넘길 수 있어 상한을 1.35로 열어 둔다 (리미터가 받아 준다)
+    return Math.pow(clamp(v, 0, 1.35), 1.25);
   }
 
   // v3 — 곡 흐름(아크) 곡선을 시간에 따라 읽는다
@@ -1378,16 +1498,17 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     limiter.release.value = 0.25;
 
     // v3 — 공기감 마스터 체인 (2026-12-22 표준: 150Hz +1.3dB · 320Hz -0.8dB · 10.5kHz +1.8dB)
+    // v5 — 저역·초고역 dB는 용도 모드 프로필(p.airLowDb / p.airHighDb)을 따른다 (명상용 = v4 표준 그대로)
     const airOn = ctx.createGain();
     const airOff = ctx.createGain();
     airOn.gain.value = p.masterAir ? 1 : 0;
     airOff.gain.value = p.masterAir ? 0 : 1;
     const eqLow = ctx.createBiquadFilter();
-    eqLow.type = 'peaking'; eqLow.frequency.value = 150; eqLow.Q.value = 1.0; eqLow.gain.value = 1.3;
+    eqLow.type = 'peaking'; eqLow.frequency.value = 150; eqLow.Q.value = 1.0; eqLow.gain.value = p.airLowDb;
     const eqMid = ctx.createBiquadFilter();
     eqMid.type = 'peaking'; eqMid.frequency.value = 320; eqMid.Q.value = 1.2; eqMid.gain.value = -0.8;
     const eqAir = ctx.createBiquadFilter();
-    eqAir.type = 'highshelf'; eqAir.frequency.value = 10500; eqAir.gain.value = 1.8;
+    eqAir.type = 'highshelf'; eqAir.frequency.value = 10500; eqAir.gain.value = p.airHighDb;
     limiter.connect(airOff);
     airOff.connect(dest);
     limiter.connect(eqLow);
@@ -1404,7 +1525,16 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
       master.gain.setValueAtTime(targetGain, Math.max(now + 2.6, now + durationSec - 5.5));
       master.gain.linearRampToValueAtTime(0.0001, now + durationSec);
     }
-    master.connect(limiter);
+    // v5 — 용도 모드 전용 마스터 결: 하이 기울기(셸프) + 부드러운 롤오프 저역 통과
+    //      (명상용은 0 dB · Nyquist = v4 그대로, 수면용은 2.4kHz 롤오프 · −2.2dB, 감상용은 +2.0dB)
+    const modeTilt = ctx.createBiquadFilter();
+    modeTilt.type = 'highshelf'; modeTilt.frequency.value = 3800; modeTilt.gain.value = p.modeTiltDb;
+    const modeLP = ctx.createBiquadFilter();
+    modeLP.type = 'lowpass'; modeLP.Q.value = 0.5;
+    modeLP.frequency.value = Math.min(ctx.sampleRate * 0.5, p.modeLpHz);
+    master.connect(modeTilt);
+    modeTilt.connect(modeLP);
+    modeLP.connect(limiter);
 
     const convolver = ctx.createConvolver();
     convolver.buffer = makeImpulse(ctx, Math.min(7.5, p.reverbSec + 0.8), 2.1);
@@ -1737,7 +1867,7 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
           amp *= Math.exp(-(ratio - 1) / (2.4 * toneBright));
           if (n % 2 === 0) amp *= 0.84;                          // 펠트의 부드러운 짝수 배음
           const t60n = baseT60 / (1 + (n - 1) * 0.52);
-          const atk = 0.013 + n * 0.0035;
+          const atk = (0.013 + n * 0.0035) * p.attackMul;   // v5 — 수면용은 어택을 더 부드럽게
           const endT = t + atk + Math.max(0.6, t60n);
           const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = fN;
           const g = ctx.createGain();
@@ -1754,7 +1884,7 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
         thump.frequency.exponentialRampToValueAtTime(56 - reg * 14, t + 0.08);
         const tg = ctx.createGain();
         tg.gain.setValueAtTime(0.0001, t);
-        tg.gain.linearRampToValueAtTime(0.042 * vel, t + 0.006);
+        tg.gain.linearRampToValueAtTime(0.042 * vel, t + 0.006 * p.attackMul);
         tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
         thump.connect(tg); tg.connect(out);
         thump.start(t); thump.stop(t + 0.16);
@@ -1791,13 +1921,13 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
           const fPart = freq * r * bowlDetune * (1 + (rng() - 0.5) * 0.0015);
           if (fPart > 14500) return;
           const beat = baseBeat * (0.82 + idx * 0.12);
-          const atk = 0.22 + idx * 0.06;
+          const atk = (0.22 + idx * 0.06) * p.attackMul;   // v5 — 수면용은 공명이 천천히 번지고 세기도 완화
           const endT = t + atk + t60s[idx];
           [-0.5, 0.5].forEach(side => {
             const o = ctx.createOscillator(); o.type = 'sine';
             o.frequency.value = fPart + side * beat;
             const g = ctx.createGain();
-            const lvl = gains[idx] * 0.56 * vel;
+            const lvl = gains[idx] * 0.56 * vel * p.bowlSoft;
             g.gain.setValueAtTime(0.0001, t);
             g.gain.linearRampToValueAtTime(lvl, t + atk);
             g.gain.exponentialRampToValueAtTime(0.0001, endT);
@@ -1814,7 +1944,7 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
         const mf = ctx.createBiquadFilter(); mf.type = 'bandpass';
         mf.frequency.value = 480 + rng() * 420; mf.Q.value = 0.85;
         const mlp = ctx.createBiquadFilter(); mlp.type = 'lowpass'; mlp.frequency.value = 2200;
-        const mg = ctx.createGain(); mg.gain.value = 0.034 * vel;
+        const mg = ctx.createGain(); mg.gain.value = 0.034 * vel * p.bowlSoft;
         ms.connect(mf); mf.connect(mlp); mlp.connect(mg); mg.connect(out);
         ms.start(t);
       } else if (inst === 'harp') {
@@ -1822,8 +1952,9 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
         const hFreq = freq * 2;
         const variant = rng() < 0.5 ? 0 : 1;
         const t60 = clamp(5.8 - (midi - 48) * 0.038, 3.2, 5.8);
-        const buf = ksBuffer('harp|' + Math.round(hFreq * 100) + '|' + variant, {
-          freq: hFreq, dur: Math.min(4.9, t60 + 0.3), t60, s: 0.32, bright: 0.88,
+        const buf = ksBuffer('harp|' + Math.round(hFreq * 100) + '|' + variant + '|' + p.usageId, {
+          freq: hFreq, dur: Math.min(4.9, t60 + 0.3), t60,
+          s: clamp(0.32 / p.brightMul, 0.06, 0.5), bright: clamp(0.88 * p.brightMul, 0.35, 1),
           pluckPos: 0.29, seed: hashSeed(101, Math.round(hFreq), variant)
         });
         const src = ctx.createBufferSource(); src.buffer = buf;
@@ -1843,7 +1974,7 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
         const o2 = ctx.createOscillator(); o2.type = 'sine';
         o2.frequency.setValueAtTime(glideFrom * 2.002, t);
         o2.frequency.exponentialRampToValueAtTime(baseF * 2.002, t + glideT);
-        const o2g = ctx.createGain(); o2g.gain.value = 0.16;
+        const o2g = ctx.createGain(); o2g.gain.value = 0.16 * p.brightMul;
         // 지연 비브라토 — 음이 안정된 뒤 천천히 퍼진다
         const vib = ctx.createOscillator(); vib.frequency.value = 4.0 + rng() * 0.8;
         const vg = ctx.createGain();
@@ -1866,7 +1997,7 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
         const bSrc = ctx.createBufferSource(); bSrc.buffer = noiseKit.pink; bSrc.loop = true;
         const bf = ctx.createBiquadFilter(); bf.type = 'bandpass';
         bf.frequency.value = clamp(baseF * 2.0, 750, 3600); bf.Q.value = 0.75;
-        const bf2 = ctx.createBiquadFilter(); bf2.type = 'lowpass'; bf2.frequency.value = 5200; bf2.Q.value = 0.4;
+        const bf2 = ctx.createBiquadFilter(); bf2.type = 'lowpass'; bf2.frequency.value = clamp(5200 * p.brightMul, 2600, 7000); bf2.Q.value = 0.4;
         const bg = ctx.createGain();
         bg.gain.setValueAtTime(0.0001, t);
         bg.gain.linearRampToValueAtTime(0.026 * vel, t + 0.42);
@@ -1890,12 +2021,12 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
       } else if (inst === 'harp_harm') {
         // v4 — Karplus-Strong 하프 하모닉스: 옥타브 배음을 겹친 맑은 유리 같은 현
         const variant = rng() < 0.5 ? 0 : 1;
-        const baseBuf = ksBuffer('harp_harm|' + Math.round(freq * 100) + '|' + variant, {
-          freq, dur: 4.6, t60: 4.8, s: 0.24, bright: 0.95, pluckPos: 0.30,
+        const baseBuf = ksBuffer('harp_harm|' + Math.round(freq * 100) + '|' + variant + '|' + p.usageId, {
+          freq, dur: 4.6, t60: 4.8, s: clamp(0.24 / p.brightMul, 0.05, 0.45), bright: clamp(0.95 * p.brightMul, 0.4, 1), pluckPos: 0.30,
           seed: hashSeed(211, Math.round(freq), variant)
         });
-        const octBuf = ksBuffer('harp_harm_oct|' + Math.round(freq * 100) + '|0', {
-          freq: freq * 2, dur: 3.5, t60: 3.2, s: 0.22, bright: 0.95, pluckPos: 0.37,
+        const octBuf = ksBuffer('harp_harm_oct|' + Math.round(freq * 100) + '|0|' + p.usageId, {
+          freq: freq * 2, dur: 3.5, t60: 3.2, s: clamp(0.22 / p.brightMul, 0.05, 0.45), bright: clamp(0.95 * p.brightMul, 0.4, 1), pluckPos: 0.37,
           seed: hashSeed(223, Math.round(freq), 5)
         });
         const s1 = ctx.createBufferSource(); s1.buffer = baseBuf;
@@ -1908,9 +2039,9 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
       } else if (inst === 'gayageum') {
         // v4 — Karplus-Strong 가야금: 명주실 뜯음 · 실제 농현(피치 굽이) · 오동나무 몸통 포먼트
         const variant = rng() < 0.5 ? 0 : 1;
-        const buf = ksBuffer('gayageum|' + Math.round(freq * 100) + '|' + variant, {
+        const buf = ksBuffer('gayageum|' + Math.round(freq * 100) + '|' + variant + '|' + p.usageId, {
           freq, dur: 5.6, t60: clamp(5.4 - (midi - 48) * 0.03, 3.2, 5.4),
-          s: 0.40, bright: 0.52, pluckPos: 0.22,
+          s: clamp(0.40 / p.brightMul, 0.1, 0.5), bright: clamp(0.52 * p.brightMul, 0.3, 1), pluckPos: 0.22,
           seed: hashSeed(307, Math.round(freq), variant),
           bend: (tt) => 0.62 * Math.exp(-tt / 0.10) - 0.10 * Math.exp(-tt / 0.55),
           vibHz: 5.3, vibDepth: 0.0085, vibDelay: 0.14
@@ -2080,6 +2211,24 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
           airOff.gain.setTargetAtTime(on ? 0 : 1, ctx.currentTime, 0.03);
         } catch {}
       },
+      applyMode: (np) => {
+        // v5 — 재생 중 용도 모드 전환: 버스 게인·리버브·마스터 톤 필터를 끊김 없이 setTargetAtTime으로 미끄러뜨린다
+        try {
+          const t0 = ctx.currentTime;
+          const tau = 0.35;
+          const glide = (param, v) => { try { param.setTargetAtTime(v, t0, tau); } catch {} };
+          glide(leadBus.gain, layerGain(np.leadVol));
+          glide(auxBus.gain, layerGain(np.auxVol));
+          glide(droneBus.gain, layerGain(np.droneVol));
+          glide(natureBus.gain, layerGain(np.natureVol));
+          glide(wet.gain, np.wetLevel);
+          glide(wetShelf.frequency, Math.min(4800, np.cutoffHz * 2.2));
+          glide(modeTilt.gain, np.modeTiltDb);
+          glide(modeLP.frequency, Math.min(ctx.sampleRate * 0.5, np.modeLpHz));
+          glide(eqAir.gain, np.airHighDb);
+          glide(eqLow.gain, np.airLowDb);
+        } catch {}
+      },
       stopAll: () => {
         try {
           master.gain.cancelScheduledValues(ctx.currentTime);
@@ -2197,6 +2346,13 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
   const reseedBtn = document.getElementById('reseedBtn');
   const airChk = document.getElementById('airChk');
 
+  // v5 — 용도 모드 버튼 (수면용 · 명상용 · 감상용)
+  const usageButtons = [
+    ['sleep', document.getElementById('usageSleep')],
+    ['meditation', document.getElementById('usageMeditation')],
+    ['listening', document.getElementById('usageListening')]
+  ];
+
   let noticeTimer = null;
   function noticeFlash(text, ms = 2800) {
     notice.textContent = text;
@@ -2221,11 +2377,19 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     document.getElementById('windVal').textContent = `${p.wind} km/h`;
     document.getElementById('durVal').textContent = fmtDur(p.duration);
     document.getElementById('exportLabel').textContent = `${fmtDur(p.duration)} WAV 저장`;
-    document.getElementById('seasonDesc').textContent = `${p.season.name} · ${p.modeLabel}`;
+    document.getElementById('seasonDesc').textContent = `${p.season.name} · ${p.scaleLabel}`;
     document.getElementById('dayVoiceDesc').textContent = p.day.voice;
     document.getElementById('vesselSub').textContent = `${p.day.label}(${p.day.el}) · ${p.weather.label} ${p.temp}℃`;
     tuningBtn.textContent = `${p.tuning} Hz`;
     tuningBtn.classList.toggle('active', p.tuning === 432);
+
+    usageButtons.forEach(([id, btn]) => {
+      const on = id === p.usageId;
+      btn.classList.toggle('selected', on);
+      if (btn.setAttribute) btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    document.getElementById('usageDesc').textContent = p.usage.desc;
+    const modeSuffix = p.usageId === 'meditation' ? '' : ` · ${p.usage.label}`;
 
     const instText = p.insts.length ? p.insts.map(id => INSTRUMENTS.find(x => x.id === id).label).join(' · ') : '자연음 단독';
     document.getElementById('nowMeta').innerHTML =
@@ -2235,54 +2399,65 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     weatherGrid.querySelectorAll('.pill').forEach(b => b.classList.toggle('selected', b.dataset.id === p.weather.id));
     instGrid.querySelectorAll('.pill').forEach(b => b.classList.toggle('selected', getVal('inst_' + b.dataset.id) === '1'));
 
-    // v3 세부 조율 컨트롤
+    // v3 세부 조율 컨트롤 (v5: 슬라이더는 기본값, 라벨은 용도 모드 보정 실효값)
     rootSel.value = p.rootKey;
-    modeSel.value = p.modeKey;
+    modeSel.value = p.scaleKey;
     arcSel.value = p.arc;
     auxSel.value = p.aux;
 
     bpmAuto.checked = p.bpmAuto;
     bpmRange.value = String(p.bpmAuto ? clamp(p.autoBpm, 34, 64) : p.bpmManual);
     bpmRange.disabled = p.bpmAuto;
-    document.getElementById('bpmVal').textContent = p.bpmAuto ? `${p.bpm} BPM · 자동` : `${p.bpm} BPM`;
+    document.getElementById('bpmVal').textContent = p.bpmAuto
+      ? `${p.bpm} BPM · 자동${modeSuffix}`
+      : (p.usageId === 'meditation' ? `${p.bpm} BPM` : `${p.bpm} BPM (기본 ${p.baseBpm} ×${p.usage.bpmMul})`);
 
-    densityRange.value = String(p.density);
-    document.getElementById('densityVal').textContent = `${p.density}%`;
+    densityRange.value = String(p.baseDensity);
+    document.getElementById('densityVal').textContent = p.usageId === 'meditation'
+      ? `${p.density}%`
+      : `${p.density}% (기본 ${p.baseDensity}% ×${p.usage.densityMul})`;
 
-    mixLead.value = String(Math.round(p.leadVol * 100));
-    mixAux.value = String(Math.round(p.auxVol * 100));
-    mixDrone.value = String(Math.round(p.droneVol * 100));
-    mixNature.value = String(Math.round(p.natureVol * 100));
-    document.getElementById('mixLeadVal').textContent = `${Math.round(p.leadVol * 100)}%`;
-    document.getElementById('mixAuxVal').textContent = `${Math.round(p.auxVol * 100)}%`;
-    document.getElementById('mixDroneVal').textContent = `${Math.round(p.droneVol * 100)}%`;
-    document.getElementById('mixNatureVal').textContent = `${Math.round(p.natureVol * 100)}%`;
+    mixLead.value = String(Math.round(p.baseLeadVol * 100));
+    mixAux.value = String(Math.round(p.baseAuxVol * 100));
+    mixDrone.value = String(Math.round(p.baseDroneVol * 100));
+    mixNature.value = String(Math.round(p.baseNatureVol * 100));
+    const pct = (v) => Math.round(v * 100 + 1e-9);
+    const mixFmt = (base, eff) => p.usageId === 'meditation'
+      ? `${pct(base)}%`
+      : `${pct(base)} → ${pct(eff)}%`;
+    document.getElementById('mixLeadVal').textContent = mixFmt(p.baseLeadVol, p.leadVol);
+    document.getElementById('mixAuxVal').textContent = mixFmt(p.baseAuxVol, p.auxVol);
+    document.getElementById('mixDroneVal').textContent = mixFmt(p.baseDroneVol, p.droneVol);
+    document.getElementById('mixNatureVal').textContent = mixFmt(p.baseNatureVol, p.natureVol);
 
     reverbAuto.checked = p.reverbAuto;
     reverbRange.value = String(p.reverbPct);
     reverbRange.disabled = p.reverbAuto;
-    document.getElementById('reverbVal').textContent = p.reverbAuto ? `자동 ${p.reverbPct}%` : `${p.reverbManual}%`;
+    document.getElementById('reverbVal').textContent = (p.reverbAuto ? `자동 ${p.reverbPct}%` : `${p.reverbManual}%`)
+      + (p.usageId === 'meditation' ? '' : ` → ${p.effReverbPct}%`);
 
     toneAuto.checked = p.toneAuto;
     toneRange.value = String(p.tonePct);
     toneRange.disabled = p.toneAuto;
-    document.getElementById('toneVal').textContent = p.toneAuto
-      ? `자동 ${p.cutoffHz.toLocaleString()} Hz`
-      : `${p.cutoffHz.toLocaleString()} Hz`;
+    document.getElementById('toneVal').textContent = (p.toneAuto
+      ? `자동 ${p.baseCutoffHz.toLocaleString()} Hz`
+      : `${p.baseCutoffHz.toLocaleString()} Hz`)
+      + (p.usageId === 'meditation' ? '' : ` → ${p.cutoffHz.toLocaleString()} Hz`);
 
     if (document.activeElement !== seedInput) seedInput.value = String(p.seed);
     airChk.checked = p.masterAir;
 
     document.getElementById('readout').innerHTML = `
-      <div class="ro-item"><span>기준 음정 / 음계</span><strong>${p.rootName} · ${p.modeLabel}${p.modeKey === 'auto' ? ' · 자동' : ''} (${p.tuning}Hz)</strong></div>
-      <div class="ro-item"><span>호흡 템포</span><strong>${p.bpm} BPM${p.bpmAuto ? ' · 온도 자동' : ' · 직접'}</strong></div>
-      <div class="ro-item"><span>여백 밀도 / 쉼표 확률</span><strong>${p.density}% · ${Math.round(p.silenceProb * 100)}%</strong></div>
+      <div class="ro-item ro-full"><span>용도 모드</span><strong>${p.usage.label} — ${p.usage.desc}</strong></div>
+      <div class="ro-item"><span>기준 음정 / 음계</span><strong>${p.rootName} · ${p.scaleLabel}${p.scaleKey === 'auto' ? ' · 자동' : ''} (${p.tuning}Hz)</strong></div>
+      <div class="ro-item"><span>호흡 템포</span><strong>${p.bpm} BPM${p.bpmAuto ? ' · 온도 자동' : ' · 직접'}${p.usageId === 'meditation' ? '' : ` · 기본 ${p.baseBpm} ×${p.usage.bpmMul}`}</strong></div>
+      <div class="ro-item"><span>여백 밀도 / 쉼표 확률</span><strong>${p.density}% · ${Math.round(p.silenceProb * 100)}%${p.usageId === 'meditation' ? '' : ` · 기본 ${p.baseDensity}%`}</strong></div>
       <div class="ro-item"><span>곡 흐름</span><strong>${ARCS[p.arc].label}</strong></div>
-      <div class="ro-item"><span>잔향 / 밝기</span><strong>${p.reverbSec}초 · 깊이 ${p.reverbPct}% · ${Math.round(p.cutoffHz)} Hz</strong></div>
-      <div class="ro-item"><span>3층 편곡 믹서</span><strong>주 ${Math.round(p.leadVol * 100)} · 공명 ${Math.round(p.auxVol * 100)} · 드론 ${Math.round(p.droneVol * 100)} · 자연 ${Math.round(p.natureVol * 100)}%</strong></div>
+      <div class="ro-item"><span>잔향 / 밝기</span><strong>${p.reverbSec}초 · 깊이 ${p.effReverbPct}% · ${Math.round(p.cutoffHz)} Hz</strong></div>
+      <div class="ro-item"><span>3층 편곡 믹서</span><strong>주 ${Math.round(p.leadVol * 100 + 1e-9)} · 공명 ${Math.round(p.auxVol * 100 + 1e-9)} · 드론 ${Math.round(p.droneVol * 100 + 1e-9)} · 자연 ${Math.round(p.natureVol * 100 + 1e-9)}%</strong></div>
       <div class="ro-item"><span>씨앗 (Seed)</span><strong>${p.seed}${p.seedCustom ? ' · 직접' : ' · 자동'}</strong></div>
-      <div class="ro-item"><span>공기감 마스터</span><strong>${p.masterAir ? 'ON · 150 +1.3 / 320 −0.8 / 10.5k +1.8 dB' : 'OFF'}</strong></div>
-      <div class="ro-version">엔진 v4 · 물리 모델링 — Karplus-Strong 현 · 모달 금속 공명 · 비대칭 루프</div>
+      <div class="ro-item"><span>공기감 마스터</span><strong>${p.masterAir ? `ON · 150 +${p.airLowDb} / 320 −0.8 / 10.5k +${p.airHighDb} dB` : 'OFF'}</strong></div>
+      <div class="ro-version">엔진 v5 · 용도 3모드(수면용·명상용·감상용) — v4 물리 모델링 유지 · Karplus-Strong 현 · 모달 금속 공명 · 비대칭 루프</div>
     `;
   }
 
@@ -2317,7 +2492,7 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
 
   // ── v3 세부 조율 이벤트 ─────────────────────────────────────
   rootSel.addEventListener('change', () => { setVal('root', rootSel.value); syncUI(); restartIfPlaying(); });
-  modeSel.addEventListener('change', () => { setVal('mode', modeSel.value); syncUI(); restartIfPlaying(); });
+  modeSel.addEventListener('change', () => { setVal('scale', modeSel.value); syncUI(); restartIfPlaying(); });
   arcSel.addEventListener('change', () => { setVal('arc', arcSel.value); syncUI(); restartIfPlaying(); });
   auxSel.addEventListener('change', () => { setVal('aux', auxSel.value); syncUI(); restartIfPlaying(); });
 
@@ -2335,20 +2510,22 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
   densityRange.addEventListener('input', () => { setVal('density', densityRange.value); syncUI(); });
   densityRange.addEventListener('change', () => restartIfPlaying());
 
-  function bindMixer(slider, key, layer, labelId) {
+  function bindMixer(slider, key, layer) {
     slider.addEventListener('input', () => {
       setVal(key, slider.value);
-      document.getElementById(labelId).textContent = `${slider.value}%`;
-      if (liveEngine && liveEngine.setLayer) {
-        liveEngine.setLayer(layer, parseInt(slider.value, 10) / 100);
-      }
       syncUI();
+      const np = currentParams();
+      if (liveParams) Object.assign(liveParams, np);
+      if (liveEngine && liveEngine.setLayer) {
+        // v5 — 실효 볼륨(기본값 × 용도 모드 배율)을 실시간 반영
+        liveEngine.setLayer(layer, np[layer + 'Vol']);
+      }
     });
   }
-  bindMixer(mixLead, 'volLead', 'lead', 'mixLeadVal');
-  bindMixer(mixAux, 'volAux', 'aux', 'mixAuxVal');
-  bindMixer(mixDrone, 'volDrone', 'drone', 'mixDroneVal');
-  bindMixer(mixNature, 'volNature', 'nature', 'mixNatureVal');
+  bindMixer(mixLead, 'volLead', 'lead');
+  bindMixer(mixAux, 'volAux', 'aux');
+  bindMixer(mixDrone, 'volDrone', 'drone');
+  bindMixer(mixNature, 'volNature', 'nature');
 
   reverbAuto.addEventListener('change', () => {
     const before = currentParams();
@@ -2357,12 +2534,14 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     if (!on) setVal('reverb', String(before.reverbAuto ? before.autoReverbPct : before.reverbManual));
     const p = currentParams();
     syncUI();
+    if (liveParams) Object.assign(liveParams, p);
     if (liveEngine && liveEngine.setWet) liveEngine.setWet(p.wetLevel);
   });
   reverbRange.addEventListener('input', () => {
     setVal('reverb', reverbRange.value);
     syncUI();
     const p = currentParams();
+    if (liveParams) Object.assign(liveParams, p);
     if (liveEngine && liveEngine.setWet) liveEngine.setWet(p.wetLevel);
   });
   reverbRange.addEventListener('change', () => restartIfPlaying());
@@ -2408,6 +2587,7 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
   // Live Audio Engine
   let liveCtx = null;
   let liveEngine = null;
+  let liveParams = null;
   let liveTimer = null;
   let clockTimer = null;
   let liveStart = 0;
@@ -2418,6 +2598,7 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     clearInterval(liveTimer);
     clearInterval(clockTimer);
     if (liveEngine) { liveEngine.stopAll(); liveEngine = null; }
+    liveParams = null;
     liveCtx = null;
     playBtn.classList.remove('playing');
     document.getElementById('vesselState').textContent = '울리기';
@@ -2437,6 +2618,7 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
       if (liveCtx.state === 'suspended') await liveCtx.resume();
     } catch {}
     const rng = mulberry32(p.seed);
+    liveParams = p;   // v5 — 재생 중 모드 전환 시 이 객체를 갱신해 새 스케줄에도 즉시 반영
     liveEngine = buildSoundscape(liveCtx, liveCtx.destination, p, 0, rng, true);
     let cursor = liveCtx.currentTime + 0.05;
     liveEngine.scheduleSpan(cursor, cursor + 16);
@@ -2466,6 +2648,19 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     setTimeout(() => startLive(), 120);
   }
 
+  // v5 — 용도 모드 전환: 재생 중이면 끊지 않고 실시간으로 밸런스·필터를 미끄러뜨린다 (restart 하지 않음)
+  function setUsageMode(id) {
+    if (!USAGE_MODES[id]) return;
+    setVal('mode', id);
+    const np = currentParams();
+    if (isPlaying && liveEngine && liveEngine.applyMode) {
+      if (liveParams) Object.assign(liveParams, np);  // 다음에 스케줄되는 멜로디·코드에도 새 프로필 반영
+      liveEngine.applyMode(np);                        // 이미 울리고 있는 소리는 setTargetAtTime으로 매끄럽게 전환
+    }
+    syncUI();
+  }
+  usageButtons.forEach(([id, btn]) => btn.addEventListener('click', () => setUsageMode(id)));
+
   playBtn.addEventListener('click', () => {
     if (isPlaying) stopLive();
     else startLive();
@@ -2484,7 +2679,7 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     let saved = false;
     for (let i = 0; i < rates.length; i++) {
       const sr = rates[i];
-      notice.textContent = `${fmtDur(p.duration)} 무보컬 WAV(${sr / 1000}kHz)를 빚는 중이에요…`;
+      notice.textContent = `${fmtDur(p.duration)} 무보컬 WAV(${sr / 1000}kHz · ${p.usage.label})를 빚는 중이에요…`;
       try {
         const offCtx = new OfflineCtx(2, sr * p.duration, sr);
         const eng = buildSoundscape(offCtx, offCtx.destination, p, p.duration, mulberry32(p.seed), false);
@@ -2494,12 +2689,12 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `무용함의멜로디_${p.month}월${p.week}주_${p.day.label}_${p.day.el}_${p.temp}도_${p.rootName}_${p.seed}.wav`;
+        a.download = `무용함의멜로디_${p.month}월${p.week}주_${p.day.label}_${p.day.el}_${p.temp}도_${p.rootName}_${p.seed}_${p.usage.label}.wav`;
         document.body.appendChild(a);
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 4000);
-        notice.textContent = `완성! 저작권 0% WAV(${fmtDur(p.duration)} · ${sr / 1000}kHz) 저장 창을 열었어요.`;
+        notice.textContent = `완성! 저작권 0% WAV(${fmtDur(p.duration)} · ${sr / 1000}kHz · ${p.usage.label}) 저장 창을 열었어요.`;
         saved = true;
         break;
       } catch (e) {
