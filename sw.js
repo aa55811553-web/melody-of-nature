@@ -1,8 +1,9 @@
-/* 무용함의 멜로디 — offline cache service worker (v6.2 · network-first) */
-/* v6.2 — index.html·네비게이션을 포함한 모든 동일 출처 GET을 network-first로 전환:
+/* 무용함의 멜로디 — offline cache service worker (v7 · network-first + assets cache) */
+/* v7 — 실제 샘플+IR 에셋(assets/) 프리캐시 · assets 요청은 cache-first(오프라인 즉시 재생),
+   index.html·네비게이션 등 나머지 동일 출처 GET은 network-first:
    온라인이면 항상 최신 버전을 받아 캐시를 갱신(HTTP 캐시도 건너뜀), 오프라인일 때만 캐시로 폴백. */
-const CACHE_NAME = 'melody-of-nature-v6.2';
-const ASSETS = [
+const CACHE_NAME = 'melody-of-nature-v7';
+const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
@@ -10,12 +11,50 @@ const ASSETS = [
   './icon-512.png',
   './icon-512-maskable.png'
 ];
+const V7_ASSETS = [
+  './assets/manifest.json',
+  './assets/CREDITS.md',
+  './assets/ir/ir_dasi_wood.wav',
+  './assets/ir/ir_sansa_hall.wav',
+  './assets/ir/ir_cave_stone.wav',
+  './assets/samples/piano_A2.mp3',
+  './assets/samples/piano_F3.mp3',
+  './assets/samples/piano_G3.mp3',
+  './assets/samples/piano_A3.mp3',
+  './assets/samples/piano_A4.mp3',
+  './assets/samples/piano_F5.mp3',
+  './assets/samples/piano_G5.mp3',
+  './assets/samples/piano_A5.mp3',
+  './assets/samples/harp_C3.mp3',
+  './assets/samples/harp_G3.mp3',
+  './assets/samples/harp_D4.mp3',
+  './assets/samples/harp_A4.mp3',
+  './assets/samples/harp_C5.mp3',
+  './assets/samples/harp_E5.mp3',
+  './assets/samples/harp_G5.mp3',
+  './assets/samples/flute_C4.mp3',
+  './assets/samples/flute_A4.mp3',
+  './assets/samples/flute_C5.mp3',
+  './assets/samples/flute_A5.mp3',
+  './assets/samples/flute_C6.mp3',
+  './assets/samples/bowl_strike.mp3',
+  './assets/nature/water_stream.mp3',
+  './assets/nature/fire_crackle.mp3',
+  './assets/nature/wind_trees.mp3',
+  './assets/nature/night_crickets.mp3',
+  './assets/nature/dawn_birds.mp3',
+  './assets/nature/rain_soft.mp3'
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      // cache: 'reload' — skip the browser's HTTP cache so installed phones get the new v6.2 bundle at once
-      .then((cache) => cache.addAll(ASSETS.map((url) => new Request(url, { cache: 'reload' }))))
+      // cache: 'reload' — skip the browser's HTTP cache so installed phones get the new v7 bundle at once
+      .then((cache) => cache.addAll(CORE_ASSETS.map((url) => new Request(url, { cache: 'reload' }))))
+      // v7 에셋은 개별 캐시 — 하나가 실패해도 서비스워커 설치는 계속된다 (페이지는 v6.2 자동 폴백)
+      .then((cache) => Promise.all(V7_ASSETS.map((url) =>
+        cache.add(new Request(url, { cache: 'reload' })).catch(() => {})
+      )))
       .then(() => self.skipWaiting())
   );
 });
@@ -35,6 +74,23 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+
+  // v7 — 에셋은 cache-first (정적 파일 · 오프라인에서도 즉시 재생, 없을 때만 네트워크)
+  if (url.pathname.indexOf('/assets/') !== -1) {
+    event.respondWith(
+      caches.match(req, { ignoreSearch: true }).then((cached) => {
+        if (cached) return cached;
+        return fetch(req).then((response) => {
+          if (response && response.ok && response.type === 'basic') {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+          }
+          return response;
+        }).catch(() => Response.error());
+      })
+    );
+    return;
+  }
 
   const isDoc = req.mode === 'navigate' || (req.headers.get('accept') || '').indexOf('text/html') !== -1;
   const cacheKey = isDoc ? './index.html' : req;

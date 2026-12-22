@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ko" data-wide data-version="v6.2">
+<html lang="ko" data-wide data-version="v7">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="v6.2">
+<meta name="app-version" content="v7">
 <title>무용함의 멜로디</title>
 <meta name="theme-color" content="#181814">
 <meta name="color-scheme" content="dark light">
@@ -17,8 +17,9 @@
 <meta name="description" content="스스로 그러함 · 자연 보컬 명상 악기">
 
 <!--
-  무용함의 멜로디 — v6.2 (2026-12-22)
-  저작권 0% · 순수 Web Audio API 절차적 합성 · 무보컬 명상 악기
+  무용함의 멜로디 — v7 (2026-12-23)
+  실제 녹음 샘플(CC0) + 실제 공간 IR(CC BY 4.0 OpenAIR) 하이브리드 엔진 · v6.2 물리 합성 엔진 100% 보존 + 자동 폴백
+  v7: 음질 엔진 토글(실제 샘플+IR ↔ 순수 코드 v6.2) · 공간 잔향 3종(목조 다실·산사 홀·동굴 석실) · 실제 피아노/하프/대금/싱잉볼 샘플 피치 시프트 · 실제 자연음 루프(물·불·바람·풀벌레·새소리·비) · 에셋 로딩 실패/오프라인 시 v6.2 자동 폴백 · 출처: assets/CREDITS.md
   v6.2: 공통 바람(commonWind 핑크 노이즈 베드) 완전 제거 — 바람 8·26·30km/h에서도 gain 0 · 노드 0. 바닥 베이스 4종 보이스 게인 v6.1 대비 +9dB(×2.8 · v6 대비 +3dB)로 보강 · 재생 중 전환 0.25s 크로스페이드
   v6.1: 공통 바닥 베이스 4종(비움·웜 배음·탄푸라 5도·브라운 대지 · mol_base) + 바람 0km/h에서 공통 바람 완전 무음(0)
   v6: 7요일 × 5층 자연 보컬 — 일·햇살 / 월·달빛 / 화·불 / 수·물 / 목·나무 / 금·공명 / 토·대지, 층마다 음색·대역·스테레오 패닝·여백·환경변수·3모드 연동 (createNatureBed + 요일별 이벤트 스케줄러)
@@ -777,6 +778,40 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
 @media (max-width: 360px) {
   .base-btn { font-size: 0.8rem; padding: 0 2px; }
 }
+/* v7 — 음질 엔진 토글 (실제 샘플+IR · 순수 코드 v6.2) */
+.engine-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+.engine-btn {
+  min-height: 46px;
+  padding: 0 8px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.88rem;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  transition: border-color .25s ease, background .25s ease, color .25s ease, transform .14s ease;
+}
+.engine-btn:active { transform: scale(0.97); }
+.engine-btn.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 500;
+}
+@media (max-width: 360px) {
+  .engine-btn { font-size: 0.8rem; padding: 0 4px; }
+}
 </style>
 </head>
 <body>
@@ -909,10 +944,27 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
   <!-- 5. v3 세부 조율 서랍 (기본은 접힘) -->
   <details class="drawer" id="tuneDrawer">
     <summary>
-      <h2>세부 조율 <span class="ver-badge">v6.2 · 3모드 · 7요일 5중</span></h2>
-      <span class="drawer-hint"><span class="dh-text">바닥 베이스 · 조성 · 음계 · 믹서 · 공기감</span><span class="chev" aria-hidden="true">▾</span></span>
+      <h2>세부 조율 <span class="ver-badge">v7 · 실제샘플+IR · 3모드</span></h2>
+      <span class="drawer-hint"><span class="dh-text">음질 엔진 · 공간 잔향 · 바닥 베이스 · 조성 · 믹서 · 공기감</span><span class="chev" aria-hidden="true">▾</span></span>
     </summary>
     <div class="drawer-body">
+
+      <!-- 0) v7 음질 엔진 (실제 샘플+IR ↔ 순수 코드 v6.2) -->
+      <div class="sub-block" id="engineBlock">
+        <h3>음질 엔진</h3>
+        <div class="engine-grid" id="engineGrid" role="group" aria-label="음질 엔진"></div>
+        <div class="tune-grid">
+          <div class="field full">
+            <label for="spaceSel">공간 잔향 (실제 IR 컨볼루션)</label>
+            <select id="spaceSel">
+              <option value="dasi">목조 다실 · Terry's Typing Room</option>
+              <option value="sansa">산사 홀 · York Minster</option>
+              <option value="cave">동굴 석실 · Hamilton Mausoleum</option>
+            </select>
+          </div>
+        </div>
+        <span class="hint" id="engineHint">실제 녹음된 CC0 악기 샘플과 실제 공간 IR(컨볼루션 리버브)을 씁니다. 에셋을 불러오지 못하거나 오프라인 미캐시이면 v6.2 물리 합성으로 자동 폴백해요.</span>
+      </div>
 
       <!-- 0) v6.2 공통 바닥 베이스 4종 -->
       <div class="sub-block">
@@ -1065,7 +1117,7 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
 
 <script>
 (() => {
-  const APP_VERSION = 'v6.2';
+  const APP_VERSION = 'v7';
   const DAYS = [
     { id: 'sun', label: '일', el: '햇살', voice: '먼 새소리 · 공기 너울 · 이슬 하프 · 풀잎 · 햇살 패드' },
     { id: 'mon', label: '월', el: '달빛', voice: '밤귀뚜라미 · 풀벌레 · 밤안개 · 글라스 · 긴 정적' },
@@ -1200,6 +1252,127 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
   };
   const BASE_ORDER = ['none', 'warm', 'tanpura', 'brown'];
 
+  // =====================================================================
+  // v7 — 실제 샘플 + IR 하이브리드 에셋 (CC0 악기·자연음 · CC BY 4.0 OpenAIR IR)
+  //   출처·작성자·라이선스·SHA-256: assets/CREDITS.md · 목록: assets/manifest.json
+  //   BASE_ASSET_URL(GitHub Pages HTTPS)에서 불러오며, 실패·오프라인 미캐시 시
+  //   오류 없이 v6.2 물리 합성 엔진으로 자동 폴백한다.
+  // =====================================================================
+  const BASE_ASSET_URL = 'https://aa55811553-web.github.io/melody-of-nature/assets/';
+  const V7_SPACES = {
+    dasi:  { id: 'dasi',  label: '목조 다실', desc: "Terry's Typing Room (University of York) · 작은 목조 갤러리 홀 · RT60≈0.65s", file: 'ir/ir_dasi_wood.wav' },
+    sansa: { id: 'sansa', label: '산사 홀',   desc: 'York Minster 대성당 · RT60≈5s', file: 'ir/ir_sansa_hall.wav' },
+    cave:  { id: 'cave',  label: '동굴 석실', desc: 'Hamilton Mausoleum 석실 · RT60≈7~8s', file: 'ir/ir_cave_stone.wav' }
+  };
+  const V7_SPACE_ORDER = ['dasi', 'sansa', 'cave'];
+  const V7_ENGINES = {
+    hybrid: { label: '실제 샘플+IR (v7)', desc: '실제 녹음 악기·자연음 + 실제 공간 IR' },
+    synth:  { label: '순수 코드 (v6.2)',  desc: '절차 합성 물리 모델링' }
+  };
+  const V7_ENGINE_ORDER = ['hybrid', 'synth'];
+  const V7_INST_SAMPLES = {
+    felt_piano: [
+      { midi: 45, file: 'samples/piano_A2.mp3' }, { midi: 53, file: 'samples/piano_F3.mp3' },
+      { midi: 55, file: 'samples/piano_G3.mp3' }, { midi: 57, file: 'samples/piano_A3.mp3' },
+      { midi: 69, file: 'samples/piano_A4.mp3' }, { midi: 77, file: 'samples/piano_F5.mp3' },
+      { midi: 79, file: 'samples/piano_G5.mp3' }, { midi: 81, file: 'samples/piano_A5.mp3' }
+    ],
+    harp: [
+      { midi: 48, file: 'samples/harp_C3.mp3' }, { midi: 55, file: 'samples/harp_G3.mp3' },
+      { midi: 62, file: 'samples/harp_D4.mp3' }, { midi: 69, file: 'samples/harp_A4.mp3' },
+      { midi: 72, file: 'samples/harp_C5.mp3' }, { midi: 76, file: 'samples/harp_E5.mp3' },
+      { midi: 79, file: 'samples/harp_G5.mp3' }
+    ],
+    flute: [
+      { midi: 60, file: 'samples/flute_C4.mp3' }, { midi: 69, file: 'samples/flute_A4.mp3' },
+      { midi: 72, file: 'samples/flute_C5.mp3' }, { midi: 81, file: 'samples/flute_A5.mp3' },
+      { midi: 84, file: 'samples/flute_C6.mp3' }
+    ],
+    singing_bowl: [ { midi: 63, freq: 305.0, file: 'samples/bowl_strike.mp3' } ]
+  };
+  const V7_NATURE_FILES = {
+    water_stream: 'nature/water_stream.mp3',
+    fire_crackle: 'nature/fire_crackle.mp3',
+    wind_trees: 'nature/wind_trees.mp3',
+    night_crickets: 'nature/night_crickets.mp3',
+    dawn_birds: 'nature/dawn_birds.mp3',
+    rain_soft: 'nature/rain_soft.mp3'
+  };
+  const V7 = {
+    status: 'idle', usable: false, loaded: 0, failed: 0, total: 0,
+    ir: {}, inst: {}, nature: {}, failedFiles: [], errors: [], promise: null,
+    decodeCtx: null, startedAt: 0, finishedAt: 0
+  };
+  const v7Runtime = (typeof window !== 'undefined') ? (window.__melodyV7Runtime = window.__melodyV7Runtime || {
+    hybridBuilds: 0, synthBuilds: 0, convolverIR: 0, convolverSynth: 0,
+    sampleVoices: 0, synthVoices: 0, natureSampleLayers: 0, lastBuild: null
+  }) : {};
+
+  function v7AssetUrl(rel) {
+    try {
+      if (location.protocol === 'https:' && location.hostname === 'aa55811553-web.github.io' && location.pathname.indexOf('/melody-of-nature/') === 0) {
+        return './assets/' + rel;
+      }
+    } catch (e) {}
+    return BASE_ASSET_URL + rel;
+  }
+  function v7Decode(arrayBuffer) {
+    return new Promise((resolve, reject) => {
+      let decoded = false;
+      const ok = (b) => { if (!decoded) { decoded = true; resolve(b); } };
+      const bad = (e) => { if (!decoded) { decoded = true; reject(e || new Error('decode failed')); } };
+      try {
+        if (!V7.decodeCtx) {
+          const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+          V7.decodeCtx = new OfflineCtx(2, 1, 44100);
+        }
+        const p = V7.decodeCtx.decodeAudioData(arrayBuffer, ok, bad);
+        if (p && p.then) p.then(ok, bad);
+      } catch (e) { bad(e); }
+    });
+  }
+  function v7FetchBuffer(rel) {
+    return fetch(v7AssetUrl(rel), { mode: 'cors', cache: 'force-cache' })
+      .then((resp) => { if (!resp.ok) throw new Error('HTTP ' + resp.status); return resp.arrayBuffer(); })
+      .then(v7Decode);
+  }
+  function loadV7Assets() {
+    if (V7.promise) return V7.promise;
+    V7.status = 'loading'; V7.startedAt = Date.now();
+    const jobs = [];
+    const addJob = (kind, key, rel, meta) => {
+      V7.total++;
+      jobs.push(v7FetchBuffer(rel).then((buf) => {
+        if (kind === 'ir') V7.ir[key] = buf;
+        else if (kind === 'inst') {
+          if (!V7.inst[key]) V7.inst[key] = [];
+          V7.inst[key].push({ midi: meta.midi, freq: meta.freq || midiToFreq(meta.midi, 440), buffer: buf });
+        } else V7.nature[key] = buf;
+        V7.loaded++;
+      }).catch((err) => {
+        V7.failed++;
+        V7.failedFiles.push(rel);
+        if (V7.errors.length < 12) V7.errors.push(rel + ': ' + String(err && err.message ? err.message : err));
+      }));
+    };
+    Object.keys(V7_SPACES).forEach((id) => addJob('ir', id, V7_SPACES[id].file));
+    Object.keys(V7_INST_SAMPLES).forEach((inst) => V7_INST_SAMPLES[inst].forEach((s) => addJob('inst', inst, s.file, s)));
+    Object.keys(V7_NATURE_FILES).forEach((k) => addJob('nature', k, V7_NATURE_FILES[k]));
+    V7.promise = Promise.all(jobs).then(() => {
+      Object.keys(V7.inst).forEach((k) => V7.inst[k].sort((a, b) => a.midi - b.midi));
+      const irN = Object.keys(V7.ir).length, instN = Object.keys(V7.inst).length, natN = Object.keys(V7.nature).length;
+      V7.usable = irN > 0 && instN > 0;
+      V7.status = V7.usable ? (V7.failed > 0 ? 'partial' : 'ready') : 'failed';
+      V7.finishedAt = Date.now();
+      try {
+        window.__melodyV7Assets = { status: V7.status, usable: V7.usable, loaded: V7.loaded, failed: V7.failed, total: V7.total, ir: Object.keys(V7.ir), inst: Object.keys(V7.inst), nature: Object.keys(V7.nature), failedFiles: V7.failedFiles.slice() };
+      } catch (e) {}
+      return V7;
+    });
+    return V7.promise;
+  }
+  function v7Ready() { return V7.promise || Promise.resolve(V7); }
+
   const AUX_OPTIONS = {
     none: '없음',
     singing_bowl: '싱잉볼',
@@ -1280,7 +1453,10 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     toneAuto: '1',
     tone: '50',
     seed: '',
-    masterAir: '1'
+    masterAir: '1',
+    // v7 — 음질 엔진(기본 실제 샘플+IR) · 공간 잔향
+    engine: 'hybrid',
+    space: 'dasi'
   };
 
   // v5 — 저장키 충돌 해소: v4까지 mol_mode는 '음계'였으므로, 음계 값이면 mol_scale로 옮기고 mol_mode는 용도 모드 전용으로 비운다
@@ -1365,6 +1541,10 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     // v6.1 — 공통 바닥 베이스 4종 (저장값 없으면 기본 tanpura)
     const baseKey = BASE_MODES[getVal('base')] ? getVal('base') : 'tanpura';
 
+    // v7 — 음질 엔진 · 공간 잔향
+    const engineMode = getVal('engine') === 'synth' ? 'synth' : 'hybrid';
+    const spaceKey = V7_SPACES[getVal('space')] ? getVal('space') : 'dasi';
+
     // v3 — 공간감(리버브 깊이) (v5: reverbMul · decayMul)
     const reverbAuto = getVal('reverbAuto') !== '0';
     const reverbManual = clamp(intOr(getVal('reverb'), 50), 0, 100);
@@ -1402,6 +1582,8 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
       weather, tuning, duration, volume, volumePct, insts,
       usageId, usage, usageLabel: usage.label,
       baseMode: baseKey, baseLabel: BASE_MODES[baseKey].label,
+      engineMode, engineLabel: V7_ENGINES[engineMode].label,
+      spaceKey, spaceLabel: V7_SPACES[spaceKey].label, spaceDesc: V7_SPACES[spaceKey].desc,
       rootKey, scaleKey, mood, scaleLabel, rootMidi, rootName,
       bpmAuto, autoBpm, bpmManual, baseBpm, bpm, baseDensity, density, arc,
       aux, baseLeadVol, baseAuxVol, baseDroneVol, baseNatureVol,
@@ -1639,6 +1821,11 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
   function buildSoundscape(ctx, dest, p, durationSec, rng, isLive) {
     const now = ctx.currentTime + 0.05;
     const epoch = now;
+    // v7 — 하이브리드 판정: 실제 샘플+IR 선택 && 에셋 로딩 성공 && 실제 IR 존재
+    const hybrid = p.engineMode === 'hybrid' && V7.usable && !!V7.ir[p.spaceKey];
+    if (hybrid) v7Runtime.hybridBuilds++; else v7Runtime.synthBuilds++;
+    const rt = { hybrid: !!hybrid, engine: hybrid ? 'hybrid' : 'synth', space: hybrid ? p.spaceKey : null, ir: null, sampleVoices: 0, synthVoices: 0, natureSampleLayers: 0, startedAt: Date.now() };
+    try { v7Runtime.lastBuild = rt; window.__melodyV7State = rt; } catch (e) {}
     const limiter = ctx.createDynamicsCompressor();
     limiter.threshold.value = -3.0;
     limiter.knee.value = 12;
@@ -1686,7 +1873,24 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     modeLP.connect(limiter);
 
     const convolver = ctx.createConvolver();
-    convolver.buffer = makeImpulse(ctx, Math.min(7.5, p.reverbSec + 0.8), 2.1);
+    if (hybrid) {
+      // v7 — 실제 공간 컨볼루션 IR (CC BY 4.0 OpenAIR · University of York AudioLab)
+      convolver.buffer = V7.ir[p.spaceKey];
+      convolver.normalize = true;
+      rt.ir = p.spaceKey;
+      v7Runtime.convolverIR++;
+    } else {
+      convolver.buffer = makeImpulse(ctx, Math.min(7.5, p.reverbSec + 0.8), 2.1);
+      v7Runtime.convolverSynth++;
+    }
+    try {
+      (window.__melodyConvolvers = window.__melodyConvolvers || []).push({
+        hybrid: !!hybrid, space: hybrid ? p.spaceKey : null, hasBuffer: !!convolver.buffer,
+        bufferDuration: convolver.buffer ? +convolver.buffer.duration.toFixed(3) : 0,
+        bufferChannels: convolver.buffer ? convolver.buffer.numberOfChannels : 0,
+        normalize: !!convolver.normalize, at: Date.now()
+      });
+    } catch (e) {}
     const wet = ctx.createGain();
     wet.gain.value = p.wetLevel;
     const wetShelf = ctx.createBiquadFilter();
@@ -1725,6 +1929,58 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
       }
       return target;
     };
+
+    // v7 — 실제 샘플 보이스 (하이브리드 전용 · 피치 시프트 재생 · 샘플이 없으면 false를 돌려 합성으로 폴백)
+    function nearestSample(inst, midi) {
+      const list = V7.inst[inst];
+      if (!list || !list.length) return null;
+      let best = list[0], bd = Infinity;
+      for (let i = 0; i < list.length; i++) {
+        const d = Math.abs(list[i].midi - midi);
+        if (d < bd) { bd = d; best = list[i]; }
+      }
+      return best;
+    }
+    function playSampleNote(t, inst, midi, vel, bus, out) {
+      const smp = nearestSample(inst, midi);
+      if (!smp) return false;
+      try {
+        const targetFreq = midiToFreq(midi, p.tuning);
+        const rate = clamp(targetFreq / (smp.freq || midiToFreq(smp.midi, 440)), 0.25, 4.0);
+        const src = ctx.createBufferSource();
+        src.buffer = smp.buffer;
+        src.playbackRate.value = rate;
+        let node = src;
+        if (inst === 'felt_piano') {
+          // 펄트 감성: 톤 밝기(cutoffHz)에 맞춘 부드러운 저역통과
+          const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.5;
+          lp.frequency.value = clamp(900 + p.cutoffHz * 1.4, 1400, 5200);
+          node.connect(lp); node = lp;
+        } else if (inst === 'harp' || inst === 'harp_harm') {
+          const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 90; hp.Q.value = 0.5;
+          node.connect(hp); node = hp;
+        }
+        const g = ctx.createGain();
+        let level;
+        if (inst === 'felt_piano') level = 0.42 * vel;
+        else if (inst === 'harp' || inst === 'harp_harm') level = 0.34 * vel;
+        else if (inst === 'flute') level = 0.50 * vel;
+        else if (inst === 'singing_bowl') level = 0.46 * vel * (p.bowlSoft || 1);
+        else level = 0.40 * vel;
+        const atk = Math.min(0.4, (inst === 'flute' ? 0.02 : 0.004) * (p.attackMul || 1));
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(Math.max(0.0002, level), t + atk);
+        const stopAt = t + Math.max(0.4, (smp.buffer.duration - 0.02) / rate);
+        node.connect(g);
+        g.connect(out || makePanner(0, bus || leadBus));
+        src.start(t);
+        try { src.stop(stopAt + 0.05); } catch (e) {}
+        rt.sampleVoices++; v7Runtime.sampleVoices++;
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
 
     // v4 — 물리 모델링 공용 재료 (숨결·송진·말렛 노이즈) · Karplus-Strong 버퍼 캐시
     const noiseKit = {
@@ -1824,6 +2080,35 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
         return b;
       };
 
+      // v7 — 실제 자연음 루프 (하이브리드 전용 · CC0 BigSoundBank · 30초 크로스페이드 루프)
+      const realLoopKeys = [];
+      function useRealLoop(layerId, key, gainVal, opts) {
+        if (!hybrid) return false;
+        const buf = (V7.nature && V7.nature[key]) || null;
+        if (!buf) return false;
+        opts = opts || {};
+        try {
+          const src = register(ctx.createBufferSource());
+          src.buffer = buf; src.loop = true; src.loopStart = 0; src.loopEnd = buf.duration;
+          let node = src;
+          if (opts.highpass) { const hp = nBq(layerId, 'highpass', opts.highpass, 0.6); node.connect(hp); node = hp; }
+          if (opts.lowpass) { const lp = nBq(layerId, 'lowpass', opts.lowpass, 0.6); node.connect(lp); node = lp; }
+          const g = nGain(layerId, Math.max(0.0001, gainVal));
+          node.connect(g);
+          const out = nPan(layerId, opts.pan || 0, natureBus);
+          g.connect(out);
+          if (opts.lfoHz) nLfo(layerId, opts.lfoHz, g.gain, Math.max(0.0001, opts.lfoDepth != null ? opts.lfoDepth : gainVal * 0.25));
+          const offset = opts.offset != null ? opts.offset : rng() * Math.max(0.01, buf.duration - 0.5);
+          src.start(now, offset);
+          st(layerId).active = true;
+          realLoopKeys.push(key);
+          rt.natureSampleLayers++; v7Runtime.natureSampleLayers++;
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
       // ── 공통 바탕: 날씨(비·눈) 베드만 — 5층과 별개 ──
       //    v6.2 — 공통 핑크 노이즈 바람 베드(commonWind) 완전 제거.
       //           바람 슬라이더 값(0·8·26·30 km/h)과 무관하게 노드를 만들지 않는다(gain 0 · lfoDepth 0 · nodes 0).
@@ -1831,13 +2116,17 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
       const commonWindInfo = { wind: p.wind, w01: w01, active: false, gain: 0, lfoDepth: 0, filterHz: 0, nodes: 0 };
       try { if (typeof window !== 'undefined') window.__melodyCommonWind = commonWindInfo; } catch (e) {}
       if (p.weather.id === 'rain' || p.weather.id === 'snow') {
-        const wSrc = register(ctx.createBufferSource());
-        wSrc.buffer = p.weather.id === 'rain' ? noiseKit.pink : noiseKit.brown; wSrc.loop = true;
-        const wf = ctx.createBiquadFilter(); wf.type = 'lowpass';
-        wf.frequency.value = p.weather.id === 'rain' ? 2600 : 760;
-        const wg = ctx.createGain(); wg.gain.value = p.weather.id === 'rain' ? 0.13 : 0.10;
-        wSrc.connect(wf); wf.connect(wg); wg.connect(natureBus);
-        wSrc.start(now);
+        // v7 — 비: 실제 빗소리 루프(CC0)로 대체, 눈·실패 시 합성 프리 필터 노이즈로 폴백
+        const realRain = p.weather.id === 'rain' && useRealLoop('weather_rain', 'rain_soft', 0.20, { highpass: 350, lowpass: 7000, lfoHz: 0.9, lfoDepth: 0.02 });
+        if (!realRain) {
+          const wSrc = register(ctx.createBufferSource());
+          wSrc.buffer = p.weather.id === 'rain' ? noiseKit.pink : noiseKit.brown; wSrc.loop = true;
+          const wf = ctx.createBiquadFilter(); wf.type = 'lowpass';
+          wf.frequency.value = p.weather.id === 'rain' ? 2600 : 760;
+          const wg = ctx.createGain(); wg.gain.value = p.weather.id === 'rain' ? 0.13 : 0.10;
+          wSrc.connect(wf); wf.connect(wg); wg.connect(natureBus);
+          wSrc.start(now);
+        }
       }
 
       const pulses = [];
@@ -1958,7 +2247,10 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
           });
         }
 
-        addPulse('sun_birds', 5.5, 13.0, () => rateMul * gapMul * (0.25 + wClear * 0.95), triggerDawnBird);
+        // v7 — 하이브리드: 실제 새벽 새소리 루프(CC0)로 대체, 실패 시 합성 이벤트로 폴백
+        if (!useRealLoop('sun_birds', 'dawn_birds', 0.30 * (0.30 + wClear * 0.70) * (0.75 + softMul * 0.25), { highpass: 420, lowpass: 7200, lfoHz: 0.047, lfoDepth: 0.05 })) {
+          addPulse('sun_birds', 5.5, 13.0, () => rateMul * gapMul * (0.25 + wClear * 0.95), triggerDawnBird);
+        }
         addPulse('sun_dew', 8.0, 18.0, () => rateMul * gapMul * (0.55 + h01 * 0.55) * (0.6 + wClear * 0.4), triggerDew);
       }
 
@@ -1992,19 +2284,21 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
           if (rng() < 0.35) cricketTrain(t + 0.32 + rng() * 0.25, (rng() * 0.9 + 0.1) * (rng() < 0.5 ? -1 : 1), lvl * 0.55);
         };
 
-        // 2 풀벌레 잔잔한 층 — 연속 (5.4~6.8kHz 아주 낮은 얇은 배경 결)
+        // 2 풀벌레 잔잔한 층 — 연속 (5.4~6.8kHz 아주 낮은 얇은 배경 결) · v7 하이브리드: 실제 밤 풀벌레 루프(CC0)
         {
           const id = 'mon_insects';
-          [-0.3, 0.3].forEach((pan, i) => {
-            const src = nBuf(id, 'pink');
-            const hp = nBq(id, 'highpass', 3600, 0.6);
-            const bp = nBq(id, 'bandpass', (i === 0 ? 5400 : 6200) * bright, 1.3);
-            const g = nGain(id, 0.012 * (0.45 + h01 * 0.7) * softMul);
-            nLfo(id, 0.31 + i * 0.09, g.gain, 0.0045);
-            const out = nPan(id, pan, natureBus);
-            src.connect(hp); hp.connect(bp); bp.connect(g); g.connect(out);
-            src.start(now, i * 2.1);
-          });
+          if (!useRealLoop(id, 'night_crickets', 0.15 * (0.45 + h01 * 0.70) * softMul, { highpass: 1800, lowpass: 8000, lfoHz: 0.31, lfoDepth: 0.02 })) {
+            [-0.3, 0.3].forEach((pan, i) => {
+              const src = nBuf(id, 'pink');
+              const hp = nBq(id, 'highpass', 3600, 0.6);
+              const bp = nBq(id, 'bandpass', (i === 0 ? 5400 : 6200) * bright, 1.3);
+              const g = nGain(id, 0.012 * (0.45 + h01 * 0.7) * softMul);
+              nLfo(id, 0.31 + i * 0.09, g.gain, 0.0045);
+              const out = nPan(id, pan, natureBus);
+              src.connect(hp); hp.connect(bp); bp.connect(g); g.connect(out);
+              src.start(now, i * 2.1);
+            });
+          }
         }
 
         // 3 밤안개 저역 숨결 — 연속 (200Hz 이하 패드 + 73Hz 숨 · 습도 연동)
@@ -2076,18 +2370,20 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
       // 화(火) · 불 — 추울수록 포근하게 (온도 연동)
       // ═══════════════════════════════════════════════════════════════════
       if (dayId === 'tue') {
-        // 1 장작 타는 중저음 — 연속 (110~300Hz 둥근 중저역 울림)
+        // 1 장작 타는 중저음 — 연속 (110~300Hz 둥근 중저역 울림) · v7 하이브리드: 실제 장작불 루프(CC0)
         {
           const id = 'tue_fire';
           const warmth = 0.55 + (1 - t01) * 0.6;
-          const src = nBuf(id, 'brown');
-          const f = nBq(id, 'bandpass', 168, 0.55);
-          const g = nGain(id, 0.085 * warmth * (0.75 + softMul * 0.25));
-          nLfo(id, 0.085 + rng() * 0.02, g.gain, 0.020 * warmth);
-          nLfo(id, 0.052, f.frequency, 28);
-          const out = nPan(id, 0, natureBus);
-          src.connect(f); f.connect(g); g.connect(out);
-          src.start(now);
+          if (!useRealLoop(id, 'fire_crackle', 0.26 * warmth * (0.75 + softMul * 0.25), { highpass: 55, lowpass: 2400, lfoHz: 0.085, lfoDepth: 0.025 })) {
+            const src = nBuf(id, 'brown');
+            const f = nBq(id, 'bandpass', 168, 0.55);
+            const g = nGain(id, 0.085 * warmth * (0.75 + softMul * 0.25));
+            nLfo(id, 0.085 + rng() * 0.02, g.gain, 0.020 * warmth);
+            nLfo(id, 0.052, f.frequency, 28);
+            const out = nPan(id, 0, natureBus);
+            src.connect(f); f.connect(g); g.connect(out);
+            src.start(now);
+          }
         }
 
         // 2 잔불 타닥임 — 이벤트 (1.4~4.2kHz 불규칙한 톡 튀는 불씨)
@@ -2162,19 +2458,21 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
       // 수(水) · 물 — 습도 연동 · 날씨가 '비'이면 5층 빗물 변주가 덧입혀진다
       // ═══════════════════════════════════════════════════════════════════
       if (dayId === 'wed') {
-        // 1 계곡물 깊은 흐름 — 연속 (250~450Hz 낮게 깔린 본류 · 습도 연동)
+        // 1 계곡물 깊은 흐름 — 연속 (250~450Hz 낮게 깔린 본류 · 습도 연동) · v7 하이브리드: 실제 계곡물 루프(CC0)
         {
           const id = 'wed_stream';
-          [[-0.4, 'pink', 285, 0.13], [0.4, 'brown', 360, 0.17]].forEach((row, i) => {
-            const src = nBuf(id, row[1]);
-            const f = nBq(id, 'bandpass', row[2], 0.56);
-            const g = nGain(id, 0.060 * (0.45 + h01 * 0.72) * (i === 0 ? 1 : 0.86));
-            nLfo(id, row[3], f.frequency, i === 0 ? 70 : 55);
-            nLfo(id, 0.09 + i * 0.03, g.gain, 0.012);
-            const out = nPan(id, row[0], natureBus);
-            src.connect(f); f.connect(g); g.connect(out);
-            src.start(now, i * 2.3);
-          });
+          if (!useRealLoop(id, 'water_stream', 0.28 * (0.45 + h01 * 0.72) * (0.78 + softMul * 0.22), { highpass: 70, lowpass: 8000, lfoHz: 0.09, lfoDepth: 0.012 })) {
+            [[-0.4, 'pink', 285, 0.13], [0.4, 'brown', 360, 0.17]].forEach((row, i) => {
+              const src = nBuf(id, row[1]);
+              const f = nBq(id, 'bandpass', row[2], 0.56);
+              const g = nGain(id, 0.060 * (0.45 + h01 * 0.72) * (i === 0 ? 1 : 0.86));
+              nLfo(id, row[3], f.frequency, i === 0 ? 70 : 55);
+              nLfo(id, 0.09 + i * 0.03, g.gain, 0.012);
+              const out = nPan(id, row[0], natureBus);
+              src.connect(f); f.connect(g); g.connect(out);
+              src.start(now, i * 2.3);
+            });
+          }
         }
 
         // 2 처마 낙수 · 물방울 — 이벤트 (톡 떨어져 긴 파문을 남기는 단음 포인트)
@@ -2272,42 +2570,46 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
       // 목(木) · 나무 — 바람 변수에 맞춰 살아나는 숲결 · 여백 중심의 목탁
       // ═══════════════════════════════════════════════════════════════════
       if (dayId === 'thu') {
-        // 1 대나무 숲 바람 — 연속 (400~500Hz 파도처럼 밀려왔다 멀어지는 바람 · 바람 연동)
+        // 1 대나무 숲 바람 — 연속 (400~500Hz 파도처럼 밀려왔다 멀어지는 바람 · 바람 연동) · v7: 실제 나뭇잎 바람 루프(CC0 · 바람 3km/h 이상만)
         {
           const id = 'thu_bamboo';
           const lvl = 0.052 * (0.16 + w01 * 1.18) * (0.78 + softMul * 0.22);
-          [[-0.3, 410, 0.064], [0.3, 500, 0.079]].forEach((row, i) => {
-            const src = nBuf(id, 'pink');
-            const f = nBq(id, 'bandpass', row[1], 0.55);
-            const g = nGain(id, lvl * (i ? 0.86 : 1));
-            nLfo(id, row[2], f.frequency, 130);
-            nLfo(id, row[2] * 0.72, g.gain, lvl * 0.42);
-            const out = nPan(id, row[0], natureBus);
-            if (out && out.pan) {
-              const sw = nOscRun(id, 'sine', 0.054 + i * 0.013);
-              const sg = nGain(id, 0.26);
-              sw.connect(sg); sg.connect(out.pan); sw.start(now);
-            }
-            src.connect(f); f.connect(g); g.connect(out);
-            src.start(now, i * 2.6);
-          });
+          if (!(windOn && useRealLoop(id, 'wind_trees', 0.26 * (0.16 + w01 * 1.18) * (0.78 + softMul * 0.22), { highpass: 70, lowpass: 1100, lfoHz: 0.064, lfoDepth: 0.04 }))) {
+            [[-0.3, 410, 0.064], [0.3, 500, 0.079]].forEach((row, i) => {
+              const src = nBuf(id, 'pink');
+              const f = nBq(id, 'bandpass', row[1], 0.55);
+              const g = nGain(id, lvl * (i ? 0.86 : 1));
+              nLfo(id, row[2], f.frequency, 130);
+              nLfo(id, row[2] * 0.72, g.gain, lvl * 0.42);
+              const out = nPan(id, row[0], natureBus);
+              if (out && out.pan) {
+                const sw = nOscRun(id, 'sine', 0.054 + i * 0.013);
+                const sg = nGain(id, 0.26);
+                sw.connect(sg); sg.connect(out.pan); sw.start(now);
+              }
+              src.connect(f); f.connect(g); g.connect(out);
+              src.start(now, i * 2.6);
+            });
+          }
         }
 
-        // 2 나뭇잎 사각거림 — 연속 (2.5~6kHz 바삭한 고역 숲결 · 바람 연동)
+        // 2 나뭇잎 사각거림 — 연속 (2.5~6kHz 바삭한 고역 숲결 · 바람 연동) · v7: 같은 바람 루프를 고역 패스로 분리
         {
           const id = 'thu_leaves';
           const lvl = 0.015 * (0.06 + w01 * 1.3) * (0.55 + wClear * 0.45) * softMul;
-          [-0.46, 0.46].forEach((pan, i) => {
-            const src = nBuf(id, 'white');
-            const hp = nBq(id, 'highpass', 2500, 0.6);
-            const bp = nBq(id, 'bandpass', (i === 0 ? 4300 : 5200) * bright, 0.95);
-            const g = nGain(id, lvl * (i ? 1 : 0.85));
-            nLfo(id, 1.6 + i * 0.5, g.gain, lvl * 0.46);
-            nLfo(id, 2.9 + i * 0.6, g.gain, lvl * 0.30);
-            const out = nPan(id, pan, natureBus);
-            src.connect(hp); hp.connect(bp); bp.connect(g); g.connect(out);
-            src.start(now, i * 1.5);
-          });
+          if (!(windOn && useRealLoop(id, 'wind_trees', 0.34 * w01 * (0.55 + wClear * 0.45) * softMul, { highpass: 1600, lowpass: 9000, pan: 0.28, offset: 7.0, lfoHz: 1.6, lfoDepth: 0.022 }))) {
+            [-0.46, 0.46].forEach((pan, i) => {
+              const src = nBuf(id, 'white');
+              const hp = nBq(id, 'highpass', 2500, 0.6);
+              const bp = nBq(id, 'bandpass', (i === 0 ? 4300 : 5200) * bright, 0.95);
+              const g = nGain(id, lvl * (i ? 1 : 0.85));
+              nLfo(id, 1.6 + i * 0.5, g.gain, lvl * 0.46);
+              nLfo(id, 2.9 + i * 0.6, g.gain, lvl * 0.30);
+              const out = nPan(id, pan, natureBus);
+              src.connect(hp); hp.connect(bp); bp.connect(g); g.connect(out);
+              src.start(now, i * 1.5);
+            });
+          }
         }
 
         // 3 목탁 · 나무통 울림 — 이벤트 (속 빈 나무의 맑고 담백한 한 번의 울림 · 여백 중심)
@@ -2598,29 +2900,31 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
       // 토(土) · 대지 — 산 능선 바람 · 바위 공명 · 옹기 · 대지 북 · 흙·낙엽 (사용자 직접 지정)
       // ═══════════════════════════════════════════════════════════════════
       if (dayId === 'sat') {
-        // 1 산 능선 큰 바람 — 연속 (150~215Hz 느린 중저음 바람 · 바람 연동 · 좌우로 크게 쓸림)
+        // 1 산 능선 큰 바람 — 연속 (150~215Hz 느린 중저음 바람 · 바람 연동 · 좌우로 크게 쓸림) · v7: 실제 바람 루프 저역 패스(바람 3km/h 이상만)
         {
           const id = 'sat_ridge';
           const lvl = 0.055 * (0.16 + w01 * 1.30) * (0.78 + softMul * 0.22);
-          const sweep = nOscRun(id, 'sine', 0.033 + w01 * 0.016);
-          [[-0.42, 'brown', 150, 0.46], [0.42, 'pink', 215, 0.5]].forEach((row, i) => {
-            const src = nBuf(id, row[1]);
-            const f = nBq(id, 'bandpass', row[2], row[3]);
-            const g = nGain(id, lvl * (i === 0 ? 1.05 : 0.8));
-            const sg = nGain(id, lvl * 0.5);
-            sweep.connect(sg); sg.connect(g.gain);
-            const fg = nGain(id, 55);
-            sweep.connect(fg); fg.connect(f.frequency);
-            const out = nPan(id, row[0], natureBus);
-            if (out && out.pan) {
-              const panL = nOscRun(id, 'sine', 0.027 + i * 0.009);
-              const pg = nGain(id, i === 0 ? 0.22 : -0.22);
-              panL.connect(pg); pg.connect(out.pan); panL.start(now);
-            }
-            src.connect(f); f.connect(g); g.connect(out);
-            src.start(now, i * 3.1);
-          });
-          sweep.start(now);
+          if (!(windOn && useRealLoop(id, 'wind_trees', 0.30 * (0.16 + w01 * 1.30) * (0.78 + softMul * 0.22), { highpass: 45, lowpass: 650, offset: 15.0, lfoHz: 0.033, lfoDepth: 0.05 }))) {
+            const sweep = nOscRun(id, 'sine', 0.033 + w01 * 0.016);
+            [[-0.42, 'brown', 150, 0.46], [0.42, 'pink', 215, 0.5]].forEach((row, i) => {
+              const src = nBuf(id, row[1]);
+              const f = nBq(id, 'bandpass', row[2], row[3]);
+              const g = nGain(id, lvl * (i === 0 ? 1.05 : 0.8));
+              const sg = nGain(id, lvl * 0.5);
+              sweep.connect(sg); sg.connect(g.gain);
+              const fg = nGain(id, 55);
+              sweep.connect(fg); fg.connect(f.frequency);
+              const out = nPan(id, row[0], natureBus);
+              if (out && out.pan) {
+                const panL = nOscRun(id, 'sine', 0.027 + i * 0.009);
+                const pg = nGain(id, i === 0 ? 0.22 : -0.22);
+                panL.connect(pg); pg.connect(out.pan); panL.start(now);
+              }
+              src.connect(f); f.connect(g); g.connect(out);
+              src.start(now, i * 3.1);
+            });
+            sweep.start(now);
+          }
         }
 
         // 2 동굴·바위 저역 공명 — 연속 (50~90Hz 극저음 대지의 숨결)
@@ -2964,6 +3268,16 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
         ? clamp((midi - 54) * 0.024, -0.52, 0.52) + (rng() - 0.5) * 0.04
         : Math.max(-0.65, Math.min(0.65, (midi - p.rootMidi - 6) * 0.045 + (rng() - 0.5) * 0.18));
       const out = makePanner(panPos, bus || leadBus);
+
+      // v7 — 하이브리드: 실제 샘플이 있으면 피치 시프트 재생으로 대체 (가야금·패드·첼로는 합성 유지)
+      if (hybrid) {
+        let smpInst = null, smpMidi = midi;
+        if (inst === 'felt_piano' || inst === 'singing_bowl') smpInst = inst;
+        else if (inst === 'harp' || inst === 'harp_harm') { smpInst = 'harp'; smpMidi = midi + 12; }   // v6.2 하프 계열은 한 옥타브 위로 울림
+        else if (inst === 'flute') { smpInst = 'flute'; smpMidi = midi + 12; }                              // v6.2 대금 계열은 한 옥타브 위로 울림
+        if (smpInst && playSampleNote(t, smpInst, smpMidi, vel, bus, out)) return;
+      }
+      rt.synthVoices++; v7Runtime.synthVoices++;
 
       if (inst === 'felt_piano') {
         // v4 — 펠트 피아노: 비조화 배음 + 건반별 감쇠 + 해머 멍음 + 공명현 꼬리
@@ -3449,6 +3763,29 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     baseGrid.appendChild(b);
   });
 
+  // v7 — 음질 엔진 토글 (실제 샘플+IR ↔ 순수 코드 v6.2) · 공간 잔향 선택
+  const engineGrid = document.getElementById('engineGrid');
+  V7_ENGINE_ORDER.forEach((id) => {
+    const m = V7_ENGINES[id];
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'engine-btn';
+    b.dataset.id = id;
+    b.textContent = m.label;
+    b.title = m.desc;
+    b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => setEngineMode(id));
+    engineGrid.appendChild(b);
+  });
+  const spaceSel = document.getElementById('spaceSel');
+  spaceSel.addEventListener('change', () => {
+    setVal('space', spaceSel.value);
+    const p = currentParams();
+    syncUI();
+    restartIfPlaying();
+    noticeFlash(`공간 잔향 · ${p.spaceLabel} (${p.spaceDesc})`, 2800);
+  });
+
   const seasonSel = document.getElementById('seasonSel');
   const weekSel = document.getElementById('weekSel');
   const tempRange = document.getElementById('tempRange');
@@ -3543,6 +3880,21 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
       if (b.setAttribute) b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
 
+    // v7 — 음질 엔진 · 공간 잔향 동기화
+    engineGrid.querySelectorAll('.engine-btn').forEach(b => {
+      const on = b.dataset.id === p.engineMode;
+      b.classList.toggle('selected', on);
+      if (b.setAttribute) b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    spaceSel.value = p.spaceKey;
+    spaceSel.disabled = p.engineMode !== 'hybrid';
+    let engineHintTxt = '실제 녹음된 CC0 악기 샘플과 실제 공간 IR(컨볼루션 리버브)을 씁니다. 에셋을 불러오지 못하거나 오프라인 미캐시이면 v6.2 물리 합성으로 자동 폴백해요.';
+    if (V7.status === 'loading' || V7.status === 'idle') engineHintTxt = '실제 샘플·IR 에셋을 불러오는 중이에요… (실패하면 자동으로 v6.2 물리 합성으로 폴백)';
+    else if (V7.usable) engineHintTxt = `에셋 ${V7.loaded}/${V7.total}개 로드 완료${V7.failed ? ` · ${V7.failed}개 실패(해당 레이어는 합성으로 대체)` : ''} · 실제 샘플+IR (v7) 준비됨 · 공간 잔향: ${p.spaceLabel} (${p.spaceDesc})`;
+    else engineHintTxt = `에셋 로딩 실패 (${V7.failed}/${V7.total}) — 오류 없이 v6.2 물리 합성으로 자동 폴백했어요.`;
+    const engineHintEl = document.getElementById('engineHint');
+    if (engineHintEl) engineHintEl.textContent = engineHintTxt;
+
     // v3 세부 조율 컨트롤 (v5: 슬라이더는 기본값, 라벨은 용도 모드 보정 실효값)
     rootSel.value = p.rootKey;
     modeSel.value = p.scaleKey;
@@ -3593,6 +3945,10 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
 
     document.getElementById('readout').innerHTML = `
       <div class="ro-item ro-full"><span>용도 모드</span><strong>${p.usage.label} — ${p.usage.desc}</strong></div>
+      <div class="ro-item ro-full"><span>음질 엔진</span><strong>${p.engineMode === 'hybrid'
+        ? (V7.usable ? `실제 샘플+IR (v7) · 공간 잔향 ${p.spaceLabel} — ${p.spaceDesc}` : (V7.status === 'loading' || V7.status === 'idle' ? '실제 샘플+IR (v7) · 에셋 불러오는 중…' : '실제 샘플+IR (v7) 요청 · 에셋 없음 → v6.2 물리 합성 자동 폴백'))
+        : '순수 코드 (v6.2) — 절차 합성 물리 모델링'}</strong></div>
+      <div class="ro-item ro-full"><span>v7 에셋</span><strong>${V7.status === 'loading' || V7.status === 'idle' ? '불러오는 중…' : (V7.usable ? `${V7.loaded}/${V7.total}개 로드 · IR ${Object.keys(V7.ir).length}종 · 악기 ${Object.keys(V7.inst).length}종(${Object.keys(V7.inst).reduce((n, k) => n + V7.inst[k].length, 0)}샘플) · 자연루프 ${Object.keys(V7.nature).length}개${V7.failed ? ` · 실패 ${V7.failed}` : ''}` : `로딩 실패 (${V7.failed}/${V7.total}) → v6.2 자동 폴백`)}</strong></div>
       <div class="ro-item ro-full"><span>요일의 자연 보컬 5층 — ${p.day.label}(${p.day.el})</span><strong>${(NATURE_LAYERS[p.day.id] || []).map((l, i) => `${i + 1}. ${l.name}`).join(' · ')}</strong></div>
       <div class="ro-item ro-full"><span>바닥 베이스</span><strong>${p.baseLabel} — ${BASE_MODES[p.baseMode].desc}</strong></div>
       <div class="ro-item"><span>기준 음정 / 음계</span><strong>${p.rootName} · ${p.scaleLabel}${p.scaleKey === 'auto' ? ' · 자동' : ''} (${p.tuning}Hz)</strong></div>
@@ -3603,7 +3959,7 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
       <div class="ro-item"><span>3층 편곡 믹서</span><strong>주 ${Math.round(p.leadVol * 100 + 1e-9)} · 공명 ${Math.round(p.auxVol * 100 + 1e-9)} · 드론 ${Math.round(p.droneVol * 100 + 1e-9)} · 자연 보컬 ${Math.round(p.natureVol * 100 + 1e-9)}%</strong></div>
       <div class="ro-item"><span>씨앗 (Seed)</span><strong>${p.seed}${p.seedCustom ? ' · 직접' : ' · 자동'}</strong></div>
       <div class="ro-item"><span>공기감 마스터</span><strong>${p.masterAir ? `ON · 150 +${p.airLowDb} / 320 −0.8 / 10.5k +${p.airHighDb} dB` : 'OFF'}</strong></div>
-      <div class="ro-version">엔진 v6.2 · 7요일 5중 자연 보컬 + 바닥 베이스 4종(비움·웜 배음·탄푸라 5도·브라운 대지) + 용도 3모드(수면용·명상용·감상용) — v4 물리 모델링 유지 · Karplus-Strong 현 · 모달 금속 공명 · 비대칭 루프</div>
+      <div class="ro-version">엔진 v7 · 실제 샘플+IR 하이브리드(v7 — CC0 악기·자연음 · CC BY 4.0 OpenAIR IR 리버브 · 출처 assets/CREDITS.md) + v6.2 물리 합성 100% 보존(7요일 5중 자연 보컬 · 바닥 베이스 4종 · 용도 3모드 · Karplus-Strong 현 · 모달 금속 공명 · 비대칭 루프) · 에셋 로딩 실패 시 v6.2 자동 폴백</div>
     `;
   }
 
@@ -3763,6 +4119,21 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     try {
       if (liveCtx.state === 'suspended') await liveCtx.resume();
     } catch {}
+    // v7 — 하이브리드 선택 시 실제 샘플·IR 에셋 준비 (실패해도 오류 없이 v6.2 자동 폴백)
+    if (p.engineMode === 'hybrid' && !V7.usable) {
+      if (V7.status === 'idle' || V7.status === 'loading') {
+        document.getElementById('vesselState').textContent = '에셋 준비 중';
+        notice.textContent = '실제 샘플·IR 에셋을 불러오는 중이에요…';
+        await Promise.race([loadV7Assets(), new Promise((res) => setTimeout(res, 12000))]);
+        document.getElementById('vesselState').textContent = '울리기';
+      }
+      if (!V7.usable) {
+        noticeFlash('실제 샘플·IR 에셋을 불러오지 못해 v6.2 물리 합성으로 자동 재생합니다.', 3600);
+      } else {
+        notice.textContent = '';
+        syncUI();
+      }
+    }
     const rng = mulberry32(p.seed);
     liveParams = p;   // v5 — 재생 중 모드 전환 시 이 객체를 갱신해 새 스케줄에도 즉시 반영
     liveEngine = buildSoundscape(liveCtx, liveCtx.destination, p, 0, rng, true);
@@ -3818,6 +4189,21 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     noticeFlash(`바닥 베이스 · ${BASE_MODES[id].label}${isPlaying ? ' — 끊김 없이 전환했어요' : ''}`, 2400);
   }
 
+  // v7 — 음질 엔진 전환: 재생 중이면 재시작해 새 엔진으로 바로 들어간다 (실제 샘플+IR ↔ 순수 코드 v6.2)
+  function setEngineMode(id) {
+    if (!V7_ENGINES[id]) return;
+    setVal('engine', id);
+    const np = currentParams();
+    if (liveParams) Object.assign(liveParams, np);
+    syncUI();
+    restartIfPlaying();
+    if (id === 'hybrid' && V7.status !== 'ready' && V7.status !== 'partial') {
+      noticeFlash('실제 샘플·IR 에셋을 불러오지 못해 v6.2 물리 합성으로 자동 폴백해요.', 3200);
+    } else {
+      noticeFlash(id === 'hybrid' ? '음질 엔진 · 실제 샘플+IR (v7)' : '음질 엔진 · 순수 코드 (v6.2)', 2400);
+    }
+  }
+
   playBtn.addEventListener('click', () => {
     if (isPlaying) stopLive();
     else startLive();
@@ -3832,6 +4218,12 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     }
     const p = currentParams();
     exportBtn.disabled = true;
+    // v7 — 하이브리드 선택 시 에셋 준비 후 오프라인 렌더 (실패 시 v6.2 자동 폴백)
+    if (p.engineMode === 'hybrid' && !V7.usable && (V7.status === 'idle' || V7.status === 'loading')) {
+      notice.textContent = '실제 샘플·IR 에셋을 불러오는 중이에요…';
+      await Promise.race([loadV7Assets(), new Promise((res) => setTimeout(res, 12000))]);
+      syncUI();
+    }
     const rates = [32000, 24000];
     let saved = false;
     for (let i = 0; i < rates.length; i++) {
@@ -3846,12 +4238,12 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `무용함의멜로디_${p.month}월${p.week}주_${p.day.label}_${p.day.el}_${p.temp}도_${p.rootName}_${p.seed}_${p.usage.label}.wav`;
+        a.download = `무용함의멜로디_${p.month}월${p.week}주_${p.day.label}_${p.day.el}_${p.temp}도_${p.rootName}_${p.seed}_${p.usage.label}${(p.engineMode === 'hybrid' && V7.usable) ? '_v7' : ''}.wav`;
         document.body.appendChild(a);
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 4000);
-        notice.textContent = `완성! 저작권 0% WAV(${fmtDur(p.duration)} · ${sr / 1000}kHz · ${p.usage.label}) 저장 창을 열었어요.`;
+        notice.textContent = `완성! ${(p.engineMode === 'hybrid' && V7.usable) ? '실제 샘플+IR v7' : '순수 코드 v6.2'} WAV(${fmtDur(p.duration)} · ${sr / 1000}kHz · ${p.usage.label}) 저장 창을 열었어요.`;
         saved = true;
         break;
       } catch (e) {
@@ -3864,7 +4256,66 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     return saved;
   });
 
+  // =====================================================================
+  // v7 — 검증용 디버그 훅 (에셋 상태 · ConvolverNode · 오프라인 렌더 WAV 비교)
+  // =====================================================================
+  window.__melodyV7 = {
+    version: APP_VERSION,
+    assets: () => {
+      const inst = {}; Object.keys(V7.inst).forEach((k) => { inst[k] = V7.inst[k].length; });
+      return { status: V7.status, usable: V7.usable, loaded: V7.loaded, failed: V7.failed, total: V7.total, ir: Object.keys(V7.ir), inst: inst, nature: Object.keys(V7.nature), failedFiles: V7.failedFiles.slice(), errors: V7.errors.slice() };
+    },
+    runtime: () => JSON.parse(JSON.stringify(window.__melodyV7Runtime || {})),
+    convolvers: () => JSON.parse(JSON.stringify(window.__melodyConvolvers || [])),
+    params: () => {
+      const p = currentParams();
+      return { engineMode: p.engineMode, spaceKey: p.spaceKey, day: p.day.id, seed: p.seed, duration: p.duration, usage: p.usageId, temp: p.temp, humid: p.humid, wind: p.wind, weather: p.weather.id, bpm: p.bpm, density: p.density, reverbPct: p.effReverbPct, wetLevel: p.wetLevel, base: p.baseMode, root: p.rootKey, scale: p.scaleKey };
+    },
+    render: async (opts) => {
+      opts = opts || {};
+      const ov = opts.overrides || {};
+      const backup = {};
+      Object.keys(ov).forEach((k) => { backup[k] = localStorage.getItem('mol_' + k); localStorage.setItem('mol_' + k, String(ov[k])); });
+      try {
+        const p = currentParams();
+        if (opts.engine) { p.engineMode = opts.engine; p.engineLabel = V7_ENGINES[opts.engine] ? V7_ENGINES[opts.engine].label : opts.engine; }
+        if (opts.space) { p.spaceKey = opts.space; p.spaceLabel = V7_SPACES[opts.space] ? V7_SPACES[opts.space].label : opts.space; p.spaceDesc = V7_SPACES[opts.space] ? V7_SPACES[opts.space].desc : ''; }
+        const dur = opts.duration || 30;
+        const sr = opts.sampleRate || 32000;
+        const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        const offCtx = new OfflineCtx(2, Math.floor(sr * dur), sr);
+        window.__melodyConvolvers = [];
+        v7Runtime.sampleVoices = 0; v7Runtime.synthVoices = 0; v7Runtime.natureSampleLayers = 0;
+        const eng = buildSoundscape(offCtx, offCtx.destination, p, dur, mulberry32(p.seed), false);
+        eng.scheduleSpan(0.1, dur - 2);
+        const rendered = await offCtx.startRendering();
+        const blob = encodeWav(rendered);
+        const ab = await blob.arrayBuffer();
+        const u8 = new Uint8Array(ab);
+        let bin = ''; const CH = 0x8000;
+        for (let i = 0; i < u8.length; i += CH) bin += String.fromCharCode.apply(null, u8.subarray(i, i + CH));
+        window.__lastWavB64 = btoa(bin);
+        const L = rendered.getChannelData(0), R = rendered.getChannelData(1);
+        let peak = 0, sum = 0, n = 0, clip = 0;
+        for (let i = 0; i < L.length; i++) {
+          const a = Math.abs(L[i]), b = Math.abs(R[i]);
+          if (a > peak) peak = a; if (b > peak) peak = b;
+          if (a >= 0.999 || b >= 0.999) clip++;
+          sum += L[i] * L[i] + R[i] * R[i]; n += 2;
+        }
+        const convs = JSON.parse(JSON.stringify(window.__melodyConvolvers || []));
+        return { ok: true, engine: p.engineMode, space: p.spaceKey, day: p.day.id, seed: p.seed, usage: p.usageId, duration: dur, sampleRate: sr, peak: +peak.toFixed(4), rms: +Math.sqrt(sum / n).toFixed(5), clipFrames: clip, wavBytes: ab.byteLength, b64Len: window.__lastWavB64.length, runtime: JSON.parse(JSON.stringify(window.__melodyV7Runtime)), convolvers: convs };
+      } finally {
+        Object.keys(backup).forEach((k) => { if (backup[k] === null) localStorage.removeItem('mol_' + k); else localStorage.setItem('mol_' + k, backup[k]); });
+        syncUI();
+      }
+    },
+    takeWavChunk: (offset, len) => (window.__lastWavB64 || '').slice(offset, offset + len)
+  };
+
   syncUI();
+  // v7 — 에셋 미리 불러오기 (실패해도 조용히 v6.2 자동 폴백 · 콘솔 오류 없음)
+  loadV7Assets().then(() => { syncUI(); }).catch(() => { syncUI(); });
   console.info && console.info(`무용함의 멜로디 ${APP_VERSION} ready`);
 })();
 </script>
