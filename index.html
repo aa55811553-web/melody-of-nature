@@ -1118,6 +1118,17 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
 <script>
 (() => {
   const APP_VERSION = 'v7';
+  // v7 — 검증용 오류 수집 (콘솔 에러 0 확인 · 화면에는 영향 없음)
+  try {
+    window.__melodyConsoleErrors = window.__melodyConsoleErrors || [];
+    const _cerr = console.error ? console.error.bind(console) : null;
+    if (_cerr && !console.__melodyWrapped) {
+      console.error = function () { try { window.__melodyConsoleErrors.push(Array.prototype.slice.call(arguments).map(String).join(' ')); } catch (e) {} return _cerr.apply(null, arguments); };
+      console.__melodyWrapped = true;
+    }
+    window.addEventListener('error', (e) => { try { window.__melodyConsoleErrors.push('error: ' + (e.message || e.type)); } catch (x) {} });
+    window.addEventListener('unhandledrejection', (e) => { try { window.__melodyConsoleErrors.push('rejection: ' + String(e.reason)); } catch (x) {} });
+  } catch (e) {}
   const DAYS = [
     { id: 'sun', label: '일', el: '햇살', voice: '먼 새소리 · 공기 너울 · 이슬 하프 · 풀잎 · 햇살 패드' },
     { id: 'mon', label: '월', el: '달빛', voice: '밤귀뚜라미 · 풀벌레 · 밤안개 · 글라스 · 긴 정적' },
