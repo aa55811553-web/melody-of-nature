@@ -1,4 +1,5 @@
 /* 무용함의 멜로디 — offline cache service worker (v6.1) */
+/* rev2 — 바닥 베이스 레벨 보정 반영 재캐시 (2026-12-22) */
 const CACHE_NAME = 'melody-of-nature-v6.1';
 const ASSETS = [
   './',
