@@ -1343,9 +1343,19 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     });
   }
   function v7FetchBuffer(rel) {
-    return fetch(v7AssetUrl(rel), { mode: 'cors', cache: 'force-cache' })
+    // 한 파일이 8초 넘게 응답이 없으면(네트워크 차단 등) 중단하고 실패로 처리 → v6.2 자동 폴백
+    const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    let timer = null;
+    const timeout = new Promise((_, rej) => {
+      timer = setTimeout(() => { try { if (ctrl) ctrl.abort(); } catch (e) {} rej(new Error('timeout')); }, 8000);
+    });
+    const work = fetch(v7AssetUrl(rel), { mode: 'cors', cache: 'force-cache', signal: ctrl ? ctrl.signal : undefined })
       .then((resp) => { if (!resp.ok) throw new Error('HTTP ' + resp.status); return resp.arrayBuffer(); })
       .then(v7Decode);
+    return Promise.race([work, timeout]).then(
+      (buf) => { clearTimeout(timer); return buf; },
+      (err) => { clearTimeout(timer); throw err; }
+    );
   }
   function loadV7Assets() {
     if (V7.promise) return V7.promise;
@@ -4160,11 +4170,13 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
       if (V7.status === 'idle' || V7.status === 'loading') {
         document.getElementById('vesselState').textContent = '에셋 준비 중';
         notice.textContent = '실제 샘플·IR 에셋을 불러오는 중이에요…';
-        await Promise.race([loadV7Assets(), new Promise((res) => setTimeout(res, 12000))]);
+        await Promise.race([loadV7Assets(), new Promise((res) => setTimeout(res, 1500))]);
         document.getElementById('vesselState').textContent = '울리기';
       }
       if (!V7.usable) {
-        noticeFlash('실제 샘플·IR 에셋을 불러오지 못해 v6.2 물리 합성으로 자동 재생합니다.', 3600);
+        noticeFlash(V7.status === 'loading' || V7.status === 'idle'
+          ? '에셋을 아직 불러오는 중이라 지금은 v6.2 물리 합성으로 재생합니다. 잠시 뒤 다시 누르면 v7로 들려요.'
+          : '실제 샘플·IR 에셋을 불러오지 못해 v6.2 물리 합성으로 자동 재생합니다.', 3600);
       } else {
         notice.textContent = '';
         syncUI();
@@ -4257,7 +4269,7 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     // v7 — 하이브리드 선택 시 에셋 준비 후 오프라인 렌더 (실패 시 v6.2 자동 폴백)
     if (p.engineMode === 'hybrid' && !V7.usable && (V7.status === 'idle' || V7.status === 'loading')) {
       notice.textContent = '실제 샘플·IR 에셋을 불러오는 중이에요…';
-      await Promise.race([loadV7Assets(), new Promise((res) => setTimeout(res, 12000))]);
+      await Promise.race([loadV7Assets(), new Promise((res) => setTimeout(res, 8000))]);
       syncUI();
     }
     const rates = [32000, 24000];
