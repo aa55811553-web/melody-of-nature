@@ -1886,10 +1886,35 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     const convolver = ctx.createConvolver();
     if (hybrid) {
       // v7 — 실제 공간 컨볼루션 IR (CC BY 4.0 OpenAIR · University of York AudioLab)
-      convolver.buffer = V7.ir[p.spaceKey];
-      convolver.normalize = true;
-      rt.ir = p.spaceKey;
-      v7Runtime.convolverIR++;
+      // ConvolverNode는 컨텍스트와 같은 샘플레이트의 IR만 받으므로, 다르면 선형 보간으로 리샘플한다
+      let irBuf = V7.ir[p.spaceKey];
+      if (irBuf && irBuf.sampleRate !== ctx.sampleRate) {
+        try {
+          const ratio = irBuf.sampleRate / ctx.sampleRate;
+          const len = Math.max(1, Math.round(irBuf.length / ratio));
+          const res = ctx.createBuffer(irBuf.numberOfChannels, len, ctx.sampleRate);
+          for (let ch = 0; ch < irBuf.numberOfChannels; ch++) {
+            const src = irBuf.getChannelData(ch), dst = res.getChannelData(ch);
+            const last = src.length - 1;
+            for (let i = 0; i < len; i++) {
+              const pos = i * ratio, i0 = Math.floor(pos), fr = pos - i0;
+              const a = src[Math.min(i0, last)], b = src[Math.min(i0 + 1, last)];
+              dst[i] = a * (1 - fr) + b * fr;
+            }
+          }
+          irBuf = res;
+        } catch (e) { irBuf = null; }
+      }
+      if (irBuf) {
+        convolver.buffer = irBuf;
+        convolver.normalize = true;
+        rt.ir = p.spaceKey;
+        rt.irResampled = irBuf.sampleRate;
+        v7Runtime.convolverIR++;
+      } else {
+        convolver.buffer = makeImpulse(ctx, Math.min(7.5, p.reverbSec + 0.8), 2.1);
+        v7Runtime.convolverSynth++;
+      }
     } else {
       convolver.buffer = makeImpulse(ctx, Math.min(7.5, p.reverbSec + 0.8), 2.1);
       v7Runtime.convolverSynth++;
