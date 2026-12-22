@@ -4303,6 +4303,20 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
     },
     runtime: () => JSON.parse(JSON.stringify(window.__melodyV7Runtime || {})),
     convolvers: () => JSON.parse(JSON.stringify(window.__melodyConvolvers || [])),
+    buffers: () => {
+      const info = { ir: {}, nature: {}, inst: {} };
+      Object.keys(V7.ir).forEach((k) => { const b = V7.ir[k]; info.ir[k] = { dur: +b.duration.toFixed(3), sr: b.sampleRate, ch: b.numberOfChannels }; });
+      Object.keys(V7.nature).forEach((k) => {
+        const b = V7.nature[k]; const d = b.getChannelData(0);
+        const n = Math.floor(0.05 * b.sampleRate); let s = 0;
+        for (let i = 0; i < n; i++) s += d[i] * d[i];
+        let t = 0, c = 0;
+        for (let i = 0; i < d.length; i += 97) { t += d[i] * d[i]; c++; }
+        info.nature[k] = { dur: +b.duration.toFixed(3), sr: b.sampleRate, ch: b.numberOfChannels, headRms: +Math.sqrt(s / n).toFixed(4), bodyRms: +Math.sqrt(t / c).toFixed(4) };
+      });
+      Object.keys(V7.inst).forEach((k) => { info.inst[k] = V7.inst[k].map((o) => ({ midi: o.midi, dur: +o.buffer.duration.toFixed(2) })); });
+      return info;
+    },
     params: () => {
       const p = currentParams();
       return { engineMode: p.engineMode, spaceKey: p.spaceKey, day: p.day.id, seed: p.seed, duration: p.duration, usage: p.usageId, temp: p.temp, humid: p.humid, wind: p.wind, weather: p.weather.id, bpm: p.bpm, density: p.density, reverbPct: p.effReverbPct, wetLevel: p.wetLevel, base: p.baseMode, root: p.rootKey, scale: p.scaleKey };
@@ -4322,7 +4336,14 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
         const offCtx = new OfflineCtx(2, Math.floor(sr * dur), sr);
         window.__melodyConvolvers = [];
         v7Runtime.sampleVoices = 0; v7Runtime.synthVoices = 0; v7Runtime.natureSampleLayers = 0;
-        const eng = buildSoundscape(offCtx, offCtx.destination, p, dur, mulberry32(p.seed), false);
+        const prevUsable = V7.usable;
+        if (opts.simulateAssetFailure) V7.usable = false;
+        let eng;
+        try {
+          eng = buildSoundscape(offCtx, offCtx.destination, p, dur, mulberry32(p.seed), false);
+        } finally {
+          V7.usable = prevUsable;
+        }
         eng.scheduleSpan(0.1, dur - 2);
         const rendered = await offCtx.startRendering();
         const blob = encodeWav(rendered);
