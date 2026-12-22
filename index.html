@@ -1,8 +1,9 @@
 <!doctype html>
-<html lang="ko" data-wide>
+<html lang="ko" data-wide data-version="v3">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="app-version" content="v3">
 <title>무용함의 멜로디</title>
 <meta name="theme-color" content="#181814">
 <meta name="color-scheme" content="dark light">
@@ -14,6 +15,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="무용함의 멜로디">
 <meta name="description" content="스스로 그러함 · 자연 보컬 명상 악기">
+<!--
+  무용함의 멜로디 — v3 (2026-12-22)
+  저작권 0% · 순수 Web Audio API 절차적 합성 · 무보컬 명상 악기
+  v3: 접히는 `세부 조율` 서랍 — 조성/음계/BPM/여백 밀도/곡 흐름(아크) · 3층 편곡 믹서 · 공간감/톤 · 씨앗(재현) · 공기감 마스터
+-->
 <style>
 /*
   Look exploration (own-look.md):
@@ -26,7 +32,7 @@
   and light mode warm unbleached hanji-stone (#F2EFE8) with deep ink (#22211C) and warm clay-bronze (#8B6A3E).
   Layout: A single serene breathing vessel at the top (the thing itself — tap the circle to begin/rest),
   followed by sparse, spacious rows mirroring Taeyon-nim's handwritten notebook hierarchy:
-  시간 계층 (4계절 · 12개월 · 주차) → 칠요 결 (자연의 보컬) → 변수 (온도 · 습도 · 바람 · 날씨) → 악기 입력.
+  시간 계층 (4계절 · 12개월 · 주차) → 칠요 결 (자연의 보컬) → 변수 (온도 · 습도 · 바람 · 날씨) → 악기 입력 → 세부 조율(접힘).
 */
 
 :root {
@@ -352,12 +358,14 @@ body {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
 }
 .field label {
   font-size: 0.8rem;
   color: var(--muted);
 }
-.field select {
+.field select,
+.field input[type="number"] {
   min-height: 44px;
   width: 100%;
   border-radius: 12px;
@@ -369,6 +377,16 @@ body {
   padding: 0 10px;
   appearance: none;
   cursor: pointer;
+}
+.field input[type="number"] {
+  -moz-appearance: textfield;
+  font-variant-numeric: tabular-nums;
+  cursor: text;
+}
+.field input[type="number"]::-webkit-outer-spin-button,
+.field input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 /* Sliders */
@@ -384,16 +402,20 @@ body {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
 }
 .slider-top {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
   font-size: 0.88rem;
 }
 .slider-top .s-val {
   color: var(--accent);
   font-variant-numeric: tabular-nums;
   font-weight: 500;
+  white-space: nowrap;
 }
 input[type="range"] {
   -webkit-appearance: none;
@@ -418,6 +440,7 @@ input[type="range"]::-webkit-slider-thumb {
   margin-top: -9px;
   border: none;
 }
+input[type="range"]:disabled { opacity: 0.38; cursor: default; }
 
 /* Live recipe readout */
 .readout {
@@ -433,9 +456,160 @@ input[type="range"]::-webkit-slider-thumb {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 .ro-item span { font-size: 0.76rem; color: var(--muted); }
 .ro-item strong { font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* v3 — 접히는 세부 조율 서랍 */
+.drawer {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+}
+.drawer > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+  user-select: none;
+}
+.drawer > summary::-webkit-details-marker { display: none; }
+.drawer > summary h2 {
+  font-family: "Hahmlet", serif;
+  font-weight: 500;
+  font-size: 1.06rem;
+  margin: 0;
+}
+.drawer-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  text-align: right;
+}
+.drawer-hint .chev {
+  display: inline-block;
+  font-size: 0.8rem;
+  transition: transform .25s ease;
+}
+.drawer[open] .drawer-hint .chev { transform: rotate(180deg); }
+@media (max-width: 430px) {
+  .drawer-hint .dh-text { display: none; }
+}
+
+.drawer-body {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  padding-top: 18px;
+}
+.sub-block {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.sub-block h3 {
+  font-family: "Hahmlet", serif;
+  font-weight: 500;
+  font-size: 0.95rem;
+  letter-spacing: 0.01em;
+  color: var(--accent);
+  margin: 0;
+}
+.tune-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+@media (max-width: 520px) {
+  .tune-grid { grid-template-columns: 1fr; }
+}
+.tune-grid .field.full { grid-column: 1 / -1; }
+
+.auto-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  cursor: pointer;
+}
+.auto-toggle input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
+  flex-shrink: 0;
+  width: 36px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  position: relative;
+  margin: 0;
+  cursor: pointer;
+  transition: border-color .2s, background .2s;
+}
+.auto-toggle input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: transform .2s ease, background .2s;
+}
+.auto-toggle input[type="checkbox"]:checked {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.auto-toggle input[type="checkbox"]:checked::after {
+  transform: translateX(14px);
+  background: var(--accent);
+}
+
+.hint {
+  font-size: 0.76rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.range-ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-top: -4px;
+}
+.seed-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+.seed-row .field { flex: 1; min-width: 0; }
+.seed-row .ghost-btn { flex-shrink: 0; }
+.air-toggle {
+  align-items: flex-start;
+  row-gap: 0;
+  max-width: 100%;
+}
+.air-toggle input[type="checkbox"] { margin-top: 2px; }
+.air-toggle .air-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-top: 2px;
+}
+.air-toggle .air-text em {
+  font-style: normal;
+  font-size: 0.72rem;
+  opacity: 0.8;
+  font-variant-numeric: tabular-nums;
+}
 
 .foot-link {
   display: flex;
@@ -566,12 +740,147 @@ input[type="range"]::-webkit-slider-thumb {
   <section class="section">
     <div class="sec-head">
       <h2>악기 입력</h2>
-      <span>복수 선택 가능 · 비우면 자연음 단독</span>
+      <span>주선율 악기 · 패드·첼로는 바닥 드론층</span>
     </div>
     <div class="pill-grid" id="instGrid"></div>
   </section>
 
-  <!-- 5. 현재 알고리즘 요약 -->
+  <!-- 5. v3 세부 조율 서랍 (기본은 접힘) -->
+  <details class="drawer" id="tuneDrawer">
+    <summary>
+      <h2>세부 조율</h2>
+      <span class="drawer-hint"><span class="dh-text">조성 · 음계 · 믹서 · 공기감</span><span class="chev" aria-hidden="true">▾</span></span>
+    </summary>
+    <div class="drawer-body">
+
+      <!-- 1) 음악적 뼈대 -->
+      <div class="sub-block">
+        <h3>음악적 뼈대</h3>
+        <div class="tune-grid">
+          <div class="field">
+            <label for="rootSel">조성 (Root Key)</label>
+            <select id="rootSel">
+              <option value="auto">자동 (월 연동)</option>
+              <option value="C">C</option>
+              <option value="C#">C#</option>
+              <option value="D">D</option>
+              <option value="Eb">E♭</option>
+              <option value="E">E</option>
+              <option value="F">F</option>
+              <option value="F#">F#</option>
+              <option value="G">G</option>
+              <option value="Ab">A♭</option>
+              <option value="A">A</option>
+              <option value="Bb">B♭</option>
+              <option value="B">B</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="modeSel">음계 (Mode)</label>
+            <select id="modeSel">
+              <option value="auto">자동 (계절 연동)</option>
+              <option value="aeolian">에올리안 (자연 단음계)</option>
+              <option value="dorian">도리안</option>
+              <option value="lydian">리디안</option>
+              <option value="mixolydian">믹솔리디안</option>
+              <option value="pentatonic">5음계 (펜타토닉)</option>
+              <option value="hirajoshi">히라조시 (동양 선율)</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label for="arcSel">곡 흐름 (아크)</label>
+            <select id="arcSel">
+              <option value="steady">일정한 무위 명상</option>
+              <option value="arc">열림 → 머묾 → 비움</option>
+              <option value="sleep">수면형 (점점 느려지고 어두워짐)</option>
+            </select>
+          </div>
+        </div>
+        <div class="sliders">
+          <div class="slider-item">
+            <div class="slider-top"><label for="bpmRange">호흡 빠르기</label><span class="s-val" id="bpmVal">36 BPM · 자동</span></div>
+            <input id="bpmRange" type="range" min="34" max="64" step="1" value="36">
+            <label class="auto-toggle"><input type="checkbox" id="bpmAuto" checked><span>자동 (온도 연동)</span></label>
+          </div>
+          <div class="slider-item">
+            <div class="slider-top"><label for="densityRange">여백 밀도</label><span class="s-val" id="densityVal">55%</span></div>
+            <input id="densityRange" type="range" min="20" max="100" step="5" value="55">
+            <div class="range-ends"><span>비움</span><span>풍성</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2) 3층 편곡 믹서 -->
+      <div class="sub-block">
+        <h3>3층 편곡 믹서</h3>
+        <div class="tune-grid">
+          <div class="field full">
+            <label for="auxSel">보조 공명 악기</label>
+            <select id="auxSel">
+              <option value="none">없음</option>
+              <option value="singing_bowl">싱잉볼</option>
+              <option value="harp_harm">하프 하모닉스</option>
+              <option value="gayageum">가야금 잔향</option>
+            </select>
+          </div>
+        </div>
+        <div class="sliders">
+          <div class="slider-item">
+            <div class="slider-top"><label for="mixLead">주선율 악기</label><span class="s-val" id="mixLeadVal">85%</span></div>
+            <input id="mixLead" type="range" min="0" max="100" step="5" value="85">
+          </div>
+          <div class="slider-item">
+            <div class="slider-top"><label for="mixAux">보조 공명 볼륨</label><span class="s-val" id="mixAuxVal">45%</span></div>
+            <input id="mixAux" type="range" min="0" max="100" step="5" value="45">
+          </div>
+          <div class="slider-item">
+            <div class="slider-top"><label for="mixDrone">바닥 드론 · 패드</label><span class="s-val" id="mixDroneVal">65%</span></div>
+            <input id="mixDrone" type="range" min="0" max="100" step="5" value="65">
+          </div>
+          <div class="slider-item">
+            <div class="slider-top"><label for="mixNature">자연음 (보컬층)</label><span class="s-val" id="mixNatureVal">70%</span></div>
+            <input id="mixNature" type="range" min="0" max="100" step="5" value="70">
+          </div>
+        </div>
+      </div>
+
+      <!-- 3) 공간 · 씨앗 · 마스터링 -->
+      <div class="sub-block">
+        <h3>공간 · 씨앗 · 마스터링</h3>
+        <div class="sliders">
+          <div class="slider-item">
+            <div class="slider-top"><label for="reverbRange">공간감 (리버브 깊이)</label><span class="s-val" id="reverbVal">자동 71%</span></div>
+            <input id="reverbRange" type="range" min="0" max="100" step="5" value="71">
+            <label class="auto-toggle"><input type="checkbox" id="reverbAuto" checked><span>자동 (습도 연동)</span></label>
+          </div>
+          <div class="slider-item">
+            <div class="slider-top"><label for="toneRange">톤 따뜻함 (필터 밝기)</label><span class="s-val" id="toneVal">자동 1,000 Hz</span></div>
+            <input id="toneRange" type="range" min="0" max="100" step="5" value="50">
+            <div class="range-ends"><span>어둡게</span><span>맑게</span></div>
+            <label class="auto-toggle"><input type="checkbox" id="toneAuto" checked><span>자동 (날씨 연동)</span></label>
+          </div>
+        </div>
+        <div class="seed-row">
+          <div class="field">
+            <label for="seedInput">씨앗 번호 (Seed)</label>
+            <input id="seedInput" type="number" inputmode="numeric" min="1" max="999999999" step="1" placeholder="자동">
+          </div>
+          <button type="button" class="ghost-btn" id="reseedBtn">다시 빚기</button>
+        </div>
+        <span class="hint">같은 씨앗과 같은 설정이면 같은 멜로디가 다시 피어나요.</span>
+        <label class="auto-toggle air-toggle">
+          <input type="checkbox" id="airChk" checked>
+          <span class="air-text">
+            <span>공기감 마스터 (실시간 · WAV 적용)</span>
+            <em>150Hz +1.3dB · 320Hz −0.8dB · 10.5kHz +1.8dB</em>
+          </span>
+        </label>
+      </div>
+
+    </div>
+  </details>
+
+  <!-- 6. 현재 알고리즘 요약 -->
   <section class="section">
     <div class="sec-head">
       <h2>계산된 소리 결</h2>
@@ -587,6 +896,7 @@ input[type="range"]::-webkit-slider-thumb {
 
 <script>
 (() => {
+  const APP_VERSION = 'v3';
   const DAYS = [
     { id: 'sun', label: '일', el: '햇살', voice: '먼 새소리 + 햇살 공기감' },
     { id: 'mon', label: '월', el: '달빛', voice: '밤바람 + 고요한 풀벌레' },
@@ -598,11 +908,50 @@ input[type="range"]::-webkit-slider-thumb {
   ];
 
   const SEASONS = {
-    spring: { name: '봄', mode: 'Lydian', intervals: [0, 2, 4, 6, 7, 9, 11], prog: [0, 1, 6, 4], baseSilence: 0.36, bright: 1.18 },
-    summer: { name: '여름', mode: 'Mixolydian', intervals: [0, 2, 4, 5, 7, 9, 10], prog: [0, 6, 3, 0], baseSilence: 0.32, bright: 1.08 },
-    autumn: { name: '가을', mode: 'Dorian', intervals: [0, 2, 3, 5, 7, 9, 10], prog: [0, 3, 6, 0], baseSilence: 0.42, bright: 0.94 },
-    winter: { name: '겨울', mode: 'Aeolian', intervals: [0, 2, 3, 5, 7, 8, 10], prog: [0, 5, 2, 6], baseSilence: 0.48, bright: 0.82 }
+    spring: { name: '봄', mode: 'Lydian', modeKey: 'lydian', intervals: [0, 2, 4, 6, 7, 9, 11], prog: [0, 1, 6, 4], baseSilence: 0.36, bright: 1.18 },
+    summer: { name: '여름', mode: 'Mixolydian', modeKey: 'mixolydian', intervals: [0, 2, 4, 5, 7, 9, 10], prog: [0, 6, 3, 0], baseSilence: 0.32, bright: 1.08 },
+    autumn: { name: '가을', mode: 'Dorian', modeKey: 'dorian', intervals: [0, 2, 3, 5, 7, 9, 10], prog: [0, 3, 6, 0], baseSilence: 0.42, bright: 0.94 },
+    winter: { name: '겨울', mode: 'Aeolian', modeKey: 'aeolian', intervals: [0, 2, 3, 5, 7, 8, 10], prog: [0, 5, 2, 6], baseSilence: 0.48, bright: 0.82 }
   };
+
+  // v3 — 직접 고르는 음계 (Mode). 자동이면 계절 음계를 따름
+  const MODES = {
+    aeolian:    { label: '에올리안', intervals: [0, 2, 3, 5, 7, 8, 10], prog: [0, 5, 2, 6], baseSilence: 0.48, bright: 0.82 },
+    dorian:     { label: '도리안', intervals: [0, 2, 3, 5, 7, 9, 10], prog: [0, 3, 6, 0], baseSilence: 0.42, bright: 0.94 },
+    lydian:     { label: '리디안', intervals: [0, 2, 4, 6, 7, 9, 11], prog: [0, 1, 6, 4], baseSilence: 0.36, bright: 1.18 },
+    mixolydian: { label: '믹솔리디안', intervals: [0, 2, 4, 5, 7, 9, 10], prog: [0, 6, 3, 0], baseSilence: 0.32, bright: 1.08 },
+    pentatonic: { label: '5음계 (펜타토닉)', intervals: [0, 2, 4, 7, 9], prog: [0, 2, 4, 1], baseSilence: 0.40, bright: 1.02 },
+    hirajoshi:  { label: '히라조시', intervals: [0, 2, 3, 7, 8], prog: [0, 2, 4, 1], baseSilence: 0.46, bright: 0.86 }
+  };
+
+  // v3 — 곡 흐름(아크): 시간 진행에 따른 필터(f)·볼륨(g)·여백(s)·빠르기(b) 곡선
+  const ARCS = {
+    steady: { label: '일정한 무위 명상', keys: [
+      [0, { f: 1, g: 1, s: 0, b: 1 }],
+      [1, { f: 1, g: 1, s: 0, b: 1 }]
+    ] },
+    arc: { label: '열림 → 머묾 → 비움', keys: [
+      [0.00, { f: 1.10, g: 1.00, s: -0.05, b: 1.03 }],
+      [0.28, { f: 1.20, g: 0.98, s: -0.09, b: 1.05 }],
+      [0.52, { f: 1.00, g: 0.94, s: 0.00, b: 1.00 }],
+      [0.78, { f: 0.86, g: 0.86, s: 0.08, b: 0.95 }],
+      [1.00, { f: 0.72, g: 0.78, s: 0.16, b: 0.90 }]
+    ] },
+    sleep: { label: '수면형 (점점 느려지고 어두워짐)', keys: [
+      [0.00, { f: 1.05, g: 1.00, s: 0.00, b: 1.00 }],
+      [0.50, { f: 0.82, g: 0.90, s: 0.08, b: 0.88 }],
+      [1.00, { f: 0.55, g: 0.72, s: 0.20, b: 0.68 }]
+    ] }
+  };
+
+  const AUX_OPTIONS = {
+    none: '없음',
+    singing_bowl: '싱잉볼',
+    harp_harm: '하프 하모닉스',
+    gayageum: '가야금 잔향'
+  };
+
+  const ROOT_PC = { 'C': 0, 'C#': 1, 'D': 2, 'Eb': 3, 'E': 4, 'F': 5, 'F#': 6, 'G': 7, 'Ab': 8, 'A': 9, 'Bb': 10, 'B': 11 };
 
   // Monthly root MIDI offsets (gentle seasonal drift)
   const MONTH_ROOTS = {
@@ -655,8 +1004,29 @@ input[type="range"]::-webkit-slider-thumb {
     inst_cello_drone: '0',
     inst_harp: '0',
     inst_flute: '0',
-    inst_pad: '1'
+    inst_pad: '1',
+    // v3 세부 조율 기본값
+    root: 'auto',
+    mode: 'auto',
+    bpmAuto: '1',
+    bpm: '45',
+    density: '55',
+    arc: 'steady',
+    aux: 'none',
+    volLead: '85',
+    volAux: '45',
+    volDrone: '65',
+    volNature: '70',
+    reverbAuto: '1',
+    reverb: '50',
+    toneAuto: '1',
+    tone: '50',
+    seed: '',
+    masterAir: '1'
   };
+
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function intOr(v, fb) { const n = parseInt(v, 10); return Number.isFinite(n) ? n : fb; }
 
   function getVal(key) {
     try {
@@ -671,34 +1041,83 @@ input[type="range"]::-webkit-slider-thumb {
   function currentParams() {
     const seasonKey = getVal('season');
     const season = SEASONS[seasonKey] || SEASONS.winter;
-    const month = parseInt(getVal('month'), 10) || 12;
-    const week = parseInt(getVal('week'), 10) || 4;
+    const month = clamp(intOr(getVal('month'), 12), 1, 12);
+    const week = clamp(intOr(getVal('week'), 4), 1, 5);
+    const wMod = WEEK_MOD[week] || WEEK_MOD[4];
     const dayId = getVal('day');
     const day = DAYS.find(d => d.id === dayId) || DAYS[2];
-    const temp = parseInt(getVal('temp'), 10);
-    const humid = parseInt(getVal('humid'), 10);
-    const wind = parseInt(getVal('wind'), 10);
+    const temp = clamp(intOr(getVal('temp'), 1), -10, 35);
+    const humid = clamp(intOr(getVal('humid'), 71), 10, 100);
+    const wind = clamp(intOr(getVal('wind'), 8), 0, 30);
     const weatherId = getVal('weather');
     const weather = WEATHERS.find(w => w.id === weatherId) || WEATHERS[0];
-    const tuning = parseInt(getVal('tuning'), 10) === 440 ? 440 : 432;
-    const duration = Math.max(180, Math.min(300, parseInt(getVal('duration'), 10) || 210));
-    const volumePct = Math.max(0, Math.min(200, parseInt(getVal('volume'), 10)));
-    const volume = Number.isFinite(volumePct) ? volumePct / 100 : 1.4;
+    const tuning = intOr(getVal('tuning'), 432) === 440 ? 440 : 432;
+    const duration = clamp(intOr(getVal('duration'), 210), 180, 300);
+    const volumePct = clamp(intOr(getVal('volume'), 140), 0, 200);
+    const volume = volumePct / 100;
     const insts = INSTRUMENTS.filter(i => getVal('inst_' + i.id) === '1').map(i => i.id);
 
-    // Derived musical parameters
-    const rootMidi = MONTH_ROOTS[month] || 50;
-    const rootName = NOTE_NAMES[rootMidi % 12] + Math.floor(rootMidi / 12 - 1);
-    const bpm = Math.round(Math.max(36, Math.min(60, 39 + (temp + 10) * 0.40)));
-    const wMod = WEEK_MOD[week] || WEEK_MOD[4];
-    const silenceProb = Math.max(0.30, Math.min(0.82, season.baseSilence + wMod.silenceAdj + (temp <= 2 ? 0.05 : 0)));
-    const reverbSec = +(2.2 + (humid / 100) * 5.2).toFixed(1);
-    const baseCutoff = Math.round((700 + (humid < 45 ? 700 : 250) + wind * 28) * season.bright * weather.lpf);
-    const cutoffHz = Math.max(420, Math.min(2800, baseCutoff));
+    // v3 — 조성 · 음계
+    const rootKey = ROOT_PC[getVal('root')] !== undefined ? getVal('root') : 'auto';
+    const modeKey = MODES[getVal('mode')] ? getVal('mode') : 'auto';
+    const mood = modeKey === 'auto' ? season : MODES[modeKey];
+    const modeLabel = modeKey === 'auto' ? MODES[season.modeKey].label : mood.label;
+    const rootMidi = rootKey !== 'auto' ? 48 + ROOT_PC[rootKey] : (MONTH_ROOTS[month] || 50);
+    const rootName = NOTE_NAMES[rootMidi % 12] + (Math.floor(rootMidi / 12) - 1);
+
+    // v3 — 호흡 빠르기
+    const bpmAuto = getVal('bpmAuto') !== '0';
+    const autoBpm = Math.round(clamp(39 + (temp + 10) * 0.40, 36, 60));
+    const bpmManual = clamp(intOr(getVal('bpm'), 45), 34, 64);
+    const bpm = bpmAuto ? autoBpm : bpmManual;
+
+    // v3 — 여백 밀도 · 곡 흐름
+    const density = clamp(intOr(getVal('density'), 55), 20, 100);
+    const arc = ARCS[getVal('arc')] ? getVal('arc') : 'steady';
+
+    // v3 — 3층 편곡 믹서
+    const aux = AUX_OPTIONS[getVal('aux')] ? getVal('aux') : 'none';
+    const leadVol = clamp(intOr(getVal('volLead'), 85), 0, 100) / 100;
+    const auxVol = clamp(intOr(getVal('volAux'), 45), 0, 100) / 100;
+    const droneVol = clamp(intOr(getVal('volDrone'), 65), 0, 100) / 100;
+    const natureVol = clamp(intOr(getVal('volNature'), 70), 0, 100) / 100;
+
+    // v3 — 공간감(리버브 깊이)
+    const reverbAuto = getVal('reverbAuto') !== '0';
+    const reverbManual = clamp(intOr(getVal('reverb'), 50), 0, 100);
+    const autoWet = 0.30 + (humid / 100) * 0.38;
+    const autoReverbPct = Math.round(clamp((autoWet - 0.30) / 0.38, 0, 1) * 100);
+    const reverbPct = reverbAuto ? autoReverbPct : reverbManual;
+    const wetLevel = reverbAuto ? autoWet : (0.05 + (reverbManual / 100) * 0.80);
+    const reverbSec = +clamp(reverbAuto ? (2.2 + (humid / 100) * 5.2) : (1.8 + (reverbManual / 100) * 5.2), 1.6, 7.5).toFixed(1);
+
+    // v3 — 톤 따뜻함(필터 밝기)
+    const toneAuto = getVal('toneAuto') !== '0';
+    const toneManual = clamp(intOr(getVal('tone'), 50), 0, 100);
+    const autoCutoff = Math.round(clamp((700 + (humid < 45 ? 700 : 250) + wind * 28) * mood.bright * weather.lpf, 420, 2800));
+    const manualCutoff = Math.round(400 * Math.pow(2800 / 400, toneManual / 100));
+    const cutoffHz = toneAuto ? autoCutoff : manualCutoff;
+    const tonePct = toneAuto ? Math.round(clamp(Math.log(cutoffHz / 400) / Math.log(7), 0, 1) * 100) : toneManual;
+
+    // v3 — 씨앗(Seed) · 공기감 마스터
+    const masterAir = getVal('masterAir') !== '0';
+    const seedStored = intOr(getVal('seed'), NaN);
+    const legacySeed = month * 1000 + week * 100 + temp + humid + wind;
+    const seedCustom = Number.isFinite(seedStored) && seedStored > 0;
+    const seed = seedCustom ? seedStored : legacySeed;
+
+    // v2 시절 여백 확률 공식 + v3 여백 밀도(55%가 예전 기본값과 같음)
+    const silenceProb = clamp(mood.baseSilence + wMod.silenceAdj + (temp <= 2 ? 0.05 : 0) + (55 - density) * 0.012, 0.12, 0.95);
 
     return {
       seasonKey, season, month, week, wMod, day, temp, humid, wind,
-      weather, tuning, duration, volume, insts, rootMidi, rootName, bpm, silenceProb, reverbSec, cutoffHz
+      weather, tuning, duration, volume, volumePct, insts,
+      rootKey, modeKey, mood, modeLabel, rootMidi, rootName,
+      bpmAuto, autoBpm, bpmManual, bpm, density, arc,
+      aux, leadVol, auxVol, droneVol, natureVol,
+      reverbAuto, reverbManual, reverbPct, wetLevel, reverbSec,
+      toneAuto, toneManual, autoCutoff, manualCutoff, cutoffHz, tonePct,
+      masterAir, seed, seedCustom, silenceProb
     };
   }
 
@@ -748,7 +1167,7 @@ input[type="range"]::-webkit-slider-thumb {
     return buf;
   }
 
-  // Deterministic seeded PRNG for consistent daily song character
+  // Deterministic seeded PRNG (same seed + same settings => same melody)
   function mulberry32(a) {
     return function() {
       let t = a += 0x6D2B79F5;
@@ -758,15 +1177,71 @@ input[type="range"]::-webkit-slider-thumb {
     };
   }
 
-  function buildSoundscape(ctx, dest, p, durationSec, rng) {
+  function layerGain(v) {
+    return Math.pow(clamp(v, 0, 1), 1.25);
+  }
+
+  // v3 — 곡 흐름(아크) 곡선을 시간에 따라 읽는다
+  function arcAt(p, elapsed, isLive, durationSec) {
+    if (p.arc === 'steady') return { f: 1, g: 1, s: 0, b: 1 };
+    const def = ARCS[p.arc] || ARCS.steady;
+    let u;
+    if (!isLive) {
+      u = clamp(elapsed / Math.max(1, durationSec), 0, 1);
+    } else if (p.arc === 'arc') {
+      const period = Math.max(180, p.duration) * 1.6;
+      u = (((elapsed % period) + period) % period) / period;
+    } else {
+      const horizon = Math.max(240, p.duration * 2.2);
+      u = clamp(elapsed / horizon, 0, 1);
+    }
+    const keys = def.keys;
+    for (let i = 0; i < keys.length - 1; i++) {
+      const u0 = keys[i][0], a = keys[i][1];
+      const u1 = keys[i + 1][0], b = keys[i + 1][1];
+      if (u >= u0 && u <= u1) {
+        let k = clamp((u - u0) / Math.max(1e-6, u1 - u0), 0, 1);
+        k = k * k * (3 - 2 * k);
+        return {
+          f: a.f + (b.f - a.f) * k,
+          g: a.g + (b.g - a.g) * k,
+          s: a.s + (b.s - a.s) * k,
+          b: a.b + (b.b - a.b) * k
+        };
+      }
+    }
+    const last = keys[keys.length - 1][1];
+    return { f: last.f, g: last.g, s: last.s, b: last.b };
+  }
+
+  function buildSoundscape(ctx, dest, p, durationSec, rng, isLive) {
     const now = ctx.currentTime + 0.05;
+    const epoch = now;
     const limiter = ctx.createDynamicsCompressor();
     limiter.threshold.value = -3.0;
     limiter.knee.value = 12;
     limiter.ratio.value = 4;
     limiter.attack.value = 0.02;
     limiter.release.value = 0.25;
-    limiter.connect(dest);
+
+    // v3 — 공기감 마스터 체인 (2026-12-22 표준: 150Hz +1.3dB · 320Hz -0.8dB · 10.5kHz +1.8dB)
+    const airOn = ctx.createGain();
+    const airOff = ctx.createGain();
+    airOn.gain.value = p.masterAir ? 1 : 0;
+    airOff.gain.value = p.masterAir ? 0 : 1;
+    const eqLow = ctx.createBiquadFilter();
+    eqLow.type = 'peaking'; eqLow.frequency.value = 150; eqLow.Q.value = 1.0; eqLow.gain.value = 1.3;
+    const eqMid = ctx.createBiquadFilter();
+    eqMid.type = 'peaking'; eqMid.frequency.value = 320; eqMid.Q.value = 1.2; eqMid.gain.value = -0.8;
+    const eqAir = ctx.createBiquadFilter();
+    eqAir.type = 'highshelf'; eqAir.frequency.value = 10500; eqAir.gain.value = 1.8;
+    limiter.connect(airOff);
+    airOff.connect(dest);
+    limiter.connect(eqLow);
+    eqLow.connect(eqMid);
+    eqMid.connect(eqAir);
+    eqAir.connect(airOn);
+    airOn.connect(dest);
 
     const master = ctx.createGain();
     const targetGain = Math.max(0.0001, p.volume);
@@ -781,7 +1256,7 @@ input[type="range"]::-webkit-slider-thumb {
     const convolver = ctx.createConvolver();
     convolver.buffer = makeImpulse(ctx, Math.min(7.5, p.reverbSec + 0.8), 2.1);
     const wet = ctx.createGain();
-    wet.gain.value = 0.30 + (p.humid / 100) * 0.38;
+    wet.gain.value = p.wetLevel;
     const wetShelf = ctx.createBiquadFilter();
     wetShelf.type = 'lowpass';
     wetShelf.frequency.value = Math.min(4800, p.cutoffHz * 2.2);
@@ -794,35 +1269,43 @@ input[type="range"]::-webkit-slider-thumb {
     dryBus.connect(master);
     dryBus.connect(convolver);
 
+    // v3 — 3층 편곡 믹서 버스 (재생 중 실시간 GainNode 조절)
+    const makeBus = (v) => {
+      const g = ctx.createGain();
+      g.gain.value = layerGain(v);
+      g.connect(dryBus);
+      return g;
+    };
+    const leadBus = makeBus(p.leadVol);
+    const auxBus = makeBus(p.auxVol);
+    const droneBus = makeBus(p.droneVol);
+    const natureBus = makeBus(p.natureVol);
+
     const cleanup = [];
     const register = (node) => { cleanup.push(node); return node; };
-    const makePanner = (panVal) => {
+    const makePanner = (panVal, bus) => {
+      const target = bus || dryBus;
       if (ctx.createStereoPanner) {
         const pn = ctx.createStereoPanner();
         pn.pan.value = Math.max(-1, Math.min(1, panVal));
-        pn.connect(dryBus);
+        pn.connect(target);
         return pn;
       }
-      return dryBus;
+      return target;
     };
 
-    const chordCycleSec = Math.max(14, (60 / p.bpm) * 12); // ~16-20s slow breathing chords
-    function getChordDegree(t) {
-      const elapsed = Math.max(0, t - now);
-      const idx = Math.floor(elapsed / chordCycleSec) % p.season.prog.length;
-      return p.season.prog[idx];
-    }
     function chordNotesFor(deg) {
-      const ivs = p.season.intervals;
+      const ivs = p.mood.intervals;
       const n = ivs.length;
-      const r = ivs[deg % n];
-      const t3 = ivs[(deg + 2) % n] + (deg + 2 >= n ? 12 : 0);
-      const f5 = ivs[(deg + 4) % n] + (deg + 4 >= n ? 12 : 0);
-      const s7 = ivs[(deg + 6) % n] + (deg + 6 >= n ? 12 : 0);
-      return [r, t3, f5, s7];
+      const stack = n >= 7 ? [0, 2, 4, 6] : [0, 2, 4];
+      return stack.map(off => {
+        const d = deg + off;
+        const wrap = Math.floor(d / n);
+        return ivs[d % n] + wrap * 12;
+      });
     }
 
-    // Continuous organic wind / air bed with dual slow gust LFOs
+    // Continuous organic wind / air bed with dual slow gust LFOs (자연음 보컬층)
     const windNoise = register(ctx.createBufferSource());
     windNoise.buffer = makeNoiseBuffer(ctx, 12, 'pink');
     windNoise.loop = true;
@@ -847,7 +1330,7 @@ input[type="range"]::-webkit-slider-thumb {
     windSwellGain.connect(windGain.gain);
     windNoise.connect(windFilter);
     windFilter.connect(windGain);
-    windGain.connect(dryBus);
+    windGain.connect(natureBus);
     windNoise.start(now);
     windLfo.start(now);
     windSwell.start(now);
@@ -864,11 +1347,11 @@ input[type="range"]::-webkit-slider-thumb {
       wg.gain.value = p.weather.id === 'rain' ? 0.22 : 0.16;
       wSrc.connect(wf);
       wf.connect(wg);
-      wg.connect(dryBus);
+      wg.connect(natureBus);
       wSrc.start(now);
     }
 
-    // Day-specific nature vocal layer (with gentle stereo breathing)
+    // Day-specific nature vocal layer (자연음 보컬층)
     if (p.day.id === 'tue') {
       const rumble = register(ctx.createBufferSource());
       rumble.buffer = makeNoiseBuffer(ctx, 10, 'brown');
@@ -884,7 +1367,7 @@ input[type="range"]::-webkit-slider-thumb {
       const elg = ctx.createGain();
       elg.gain.value = 0.08;
       emberLfo.connect(elg); elg.connect(rg.gain);
-      rumble.connect(rf); rf.connect(rg); rg.connect(dryBus);
+      rumble.connect(rf); rf.connect(rg); rg.connect(natureBus);
       rumble.start(now); emberLfo.start(now);
     }
     if (p.day.id === 'wed') {
@@ -901,7 +1384,7 @@ input[type="range"]::-webkit-slider-thumb {
         const lg = ctx.createGain(); lg.gain.value = 240;
         lfo.connect(lg); lg.connect(wf.frequency);
         const wg = ctx.createGain(); wg.gain.value = 0.11;
-        water.connect(wf); wf.connect(wg); wg.connect(makePanner(pan));
+        water.connect(wf); wf.connect(wg); wg.connect(makePanner(pan, natureBus));
         water.start(now); lfo.start(now);
       });
     }
@@ -910,17 +1393,18 @@ input[type="range"]::-webkit-slider-thumb {
       earth.type = 'sine';
       earth.frequency.value = midiToFreq(p.rootMidi - 12, p.tuning);
       const eg = ctx.createGain(); eg.gain.value = 0.14;
-      earth.connect(eg); eg.connect(dryBus);
+      earth.connect(eg); eg.connect(natureBus);
       earth.start(now);
     }
 
-    // Evolving harmonic pad / cello chord voices (no longer frozen on one note!)
-    function triggerChordPad(t, deg, dur) {
+    // Evolving harmonic pad / cello chord voices (바닥 드론 · 패드층)
+    function triggerChordPad(t, deg, dur, ar) {
       const hasCello = p.insts.includes('cello_drone');
       const hasPad = p.insts.includes('pad');
       if (!hasCello && !hasPad) return;
       const chord = chordNotesFor(deg);
-      const notes = hasCello ? [chord[0] - 12, chord[2] - 12] : [chord[0], chord[1], chord[2], chord[3]];
+      const notes = hasCello ? [chord[0] - 12, chord[2] - 12] : chord.slice();
+      const cut = p.cutoffHz * ar.f;
       notes.forEach((semi, idx) => {
         const freq = midiToFreq(p.rootMidi + semi + (hasPad && idx === 0 ? -12 : 0), p.tuning);
         [-0.0022, 0.0022].forEach((det, dIdx) => {
@@ -929,16 +1413,16 @@ input[type="range"]::-webkit-slider-thumb {
           osc.frequency.value = freq * (1 + det);
           const f = ctx.createBiquadFilter();
           f.type = 'lowpass';
-          f.frequency.setValueAtTime(Math.min(p.cutoffHz, 520), t);
-          f.frequency.linearRampToValueAtTime(Math.min(p.cutoffHz, hasCello ? 680 : 1280), t + dur * 0.45);
-          f.frequency.linearRampToValueAtTime(Math.min(p.cutoffHz, 480), t + dur);
+          f.frequency.setValueAtTime(Math.min(cut, 520), t);
+          f.frequency.linearRampToValueAtTime(Math.min(cut, hasCello ? 680 : 1280), t + dur * 0.45);
+          f.frequency.linearRampToValueAtTime(Math.min(cut, 480), t + dur);
           const g = ctx.createGain();
-          const peak = (hasCello ? 0.032 : 0.026) / notes.length;
+          const peak = ((hasCello ? 0.032 : 0.026) / notes.length) * ar.g;
           g.gain.setValueAtTime(0.0001, t);
           g.gain.linearRampToValueAtTime(peak, t + Math.min(4.2, dur * 0.30));
           g.gain.setValueAtTime(peak * 0.9, t + Math.max(4.5, dur * 0.68));
           g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 2.8);
-          osc.connect(f); f.connect(g); g.connect(makePanner((idx % 2 === 0 ? -0.35 : 0.35) + (dIdx === 0 ? -0.15 : 0.15)));
+          osc.connect(f); f.connect(g); g.connect(makePanner((idx % 2 === 0 ? -0.35 : 0.35) + (dIdx === 0 ? -0.15 : 0.15), droneBus));
           osc.start(t); osc.stop(t + dur + 3.0);
         });
       });
@@ -961,7 +1445,7 @@ input[type="range"]::-webkit-slider-thumb {
       bp.Q.value = isDeep ? 1.1 : 1.7;
       const g = ctx.createGain();
       g.gain.value = (isDeep ? 0.22 : 0.12) + rng() * 0.16;
-      s.connect(bp); bp.connect(g); g.connect(makePanner((rng() * 2 - 1) * 0.65));
+      s.connect(bp); bp.connect(g); g.connect(makePanner((rng() * 2 - 1) * 0.65, natureBus));
       s.start(t);
     }
 
@@ -977,16 +1461,16 @@ input[type="range"]::-webkit-slider-thumb {
       g.gain.setValueAtTime(0.0001, t);
       g.gain.linearRampToValueAtTime(0.028, t + 0.04);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
-      const pan = makePanner((rng() * 2 - 1) * 0.7);
+      const pan = makePanner((rng() * 2 - 1) * 0.7, natureBus);
       osc.connect(g); g.connect(pan);
       osc.start(t); osc.stop(t + 0.32);
     }
 
     // Helper: richer 3-layer instrument voices with stereo field & velocity
-    function triggerNote(t, inst, midi, vel = 1.0) {
+    function triggerNote(t, inst, midi, vel = 1.0, bus) {
       const freq = midiToFreq(midi, p.tuning);
       const panPos = Math.max(-0.65, Math.min(0.65, (midi - p.rootMidi - 6) * 0.045 + (rng() - 0.5) * 0.18));
-      const out = makePanner(panPos);
+      const out = makePanner(panPos, bus || leadBus);
 
       if (inst === 'felt_piano') {
         const o1 = ctx.createOscillator(); o1.type = 'triangle'; o1.frequency.value = freq;
@@ -1050,26 +1534,89 @@ input[type="range"]::-webkit-slider-thumb {
         g.gain.setValueAtTime(0.0001, t);
         g.gain.linearRampToValueAtTime(0.082 * vel, t + 1.05);
         g.gain.exponentialRampToValueAtTime(0.0001, t + 4.8);
-        o.connect(g); g.connect(convolver);
+        o.connect(g); g.connect(out);
         vib.start(t); o.start(t); vib.stop(t + 5.0); o.stop(t + 5.0);
+      } else if (inst === 'harp_harm') {
+        // v3 보조 공명 — 하프 하모닉스: 맑은 배음만 남긴 먼 하프
+        [1, 2.002, 3.006].forEach((part, idx) => {
+          const o = ctx.createOscillator(); o.type = 'sine';
+          o.frequency.value = freq * part;
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime([0.075, 0.032, 0.014][idx] * vel, t + 0.03);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 4.6 - idx * 0.8);
+          o.connect(g); g.connect(out);
+          o.start(t); o.stop(t + 4.8);
+        });
+      } else if (inst === 'gayageum') {
+        // v3 보조 공명 — 가야금 잔향: 방현(아래로 감기는 농현) + 긴 여운
+        const o1 = ctx.createOscillator(); o1.type = 'sawtooth';
+        o1.frequency.setValueAtTime(freq * 1.035, t);
+        o1.frequency.exponentialRampToValueAtTime(freq, t + 0.11);
+        const o2 = ctx.createOscillator(); o2.type = 'triangle'; o2.frequency.value = freq * 2.004;
+        const vib = ctx.createOscillator(); vib.frequency.value = 5.4;
+        const vg = ctx.createGain(); vg.gain.value = freq * 0.011;
+        vib.connect(vg); vg.connect(o1.frequency);
+        const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 1.4;
+        f.frequency.setValueAtTime(3200, t);
+        f.frequency.exponentialRampToValueAtTime(700, t + 2.8);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.15 * vel, t + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.05 * vel, t + 0.5);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 5.2);
+        const g2 = ctx.createGain(); g2.gain.value = 0.32;
+        o1.connect(f); o2.connect(g2); g2.connect(f); f.connect(g); g.connect(out);
+        // soft plectrum transient
+        const pLen = Math.floor(ctx.sampleRate * 0.02);
+        const pBuf = ctx.createBuffer(1, pLen, ctx.sampleRate);
+        const pd = pBuf.getChannelData(0);
+        for (let i = 0; i < pLen; i++) pd[i] = (rng() * 2 - 1) * Math.exp(-i / (pLen * 0.25));
+        const ps = ctx.createBufferSource(); ps.buffer = pBuf;
+        const pf = ctx.createBiquadFilter(); pf.type = 'bandpass';
+        pf.frequency.value = Math.min(6000, freq * 4); pf.Q.value = 1.2;
+        const pg = ctx.createGain(); pg.gain.value = 0.05 * vel;
+        ps.connect(pf); pf.connect(pg); pg.connect(out);
+        ps.start(t);
+        vib.start(t); o1.start(t); o2.start(t);
+        vib.stop(t + 5.4); o1.stop(t + 5.4); o2.stop(t + 5.4);
       }
     }
 
+    // v3 — 코드 진행을 시간에 따라(수면형은 점점 느려지도록) 이어서 예약
+    const chordSegs = [];
+    let nextChordStart = now;
+    let chordIdx = 0;
+
+    function ensureChords(endTime) {
+      let guard = 0;
+      while (nextChordStart < endTime && guard < 4000) {
+        guard++;
+        const ar = arcAt(p, nextChordStart - epoch, isLive, durationSec);
+        const bpmHere = p.bpm * ar.b;
+        const cycleSec = Math.max(9, (60 / bpmHere) * 12);
+        const deg = p.mood.prog[chordIdx % p.mood.prog.length];
+        chordSegs.push({ start: nextChordStart, end: nextChordStart + cycleSec, deg });
+        triggerChordPad(nextChordStart, deg, cycleSec, ar);
+        chordIdx++;
+        nextChordStart += cycleSec;
+      }
+    }
+    function chordAt(t) {
+      let deg = p.mood.prog[0];
+      for (let i = 0; i < chordSegs.length; i++) {
+        if (chordSegs[i].start <= t) deg = chordSegs[i].deg;
+        else break;
+      }
+      return deg;
+    }
+
     const melodicInsts = p.insts.filter(i => i !== 'cello_drone' && i !== 'pad');
-    const beatSec = 60 / p.bpm;
-    const stepSec = beatSec * 2.2;
-    let lastChordIdx = -1;
 
     function scheduleSpan(startTime, endTime) {
-      // Schedule evolving harmonic pads whenever a chord boundary enters this span
-      for (let t = Math.max(now, startTime); t < endTime; t += 1.0) {
-        const cIdx = Math.floor((t - now) / chordCycleSec);
-        if (cIdx > lastChordIdx) {
-          lastChordIdx = cIdx;
-          const chordStart = now + cIdx * chordCycleSec;
-          const deg = p.season.prog[cIdx % p.season.prog.length];
-          triggerChordPad(chordStart, deg, chordCycleSec);
-        }
+      ensureChords(endTime);
+      if (isLive) {
+        while (chordSegs.length > 8 && chordSegs[0].end < startTime - 20) chordSegs.shift();
       }
 
       // Organic stereo nature events
@@ -1080,49 +1627,68 @@ input[type="range"]::-webkit-slider-thumb {
         }
         if (p.day.id === 'sun' && rng() < 0.022) triggerBird(t + rng() * 0.18);
         if (p.day.id === 'fri' && rng() < 0.018) {
-          const deg = getChordDegree(t);
-          const cn = chordNotesFor(deg);
-          triggerNote(t, 'singing_bowl', p.rootMidi + cn[Math.floor(rng() * cn.length)] + 12, 0.85);
+          const cn = chordNotesFor(chordAt(t));
+          const ar = arcAt(p, t - epoch, isLive, durationSec);
+          triggerNote(t, 'singing_bowl', p.rootMidi + cn[Math.floor(rng() * cn.length)] + 12, 0.85 * ar.g, natureBus);
+        }
+      }
+
+      // v3 보조 공명 악기 — 여백 포인트에 간헐적으로 부드럽게 울림
+      if (p.aux !== 'none' && p.auxVol > 0) {
+        for (let t = startTime; t < endTime; t += 0.25) {
+          if (rng() < 0.045) {
+            const cn = chordNotesFor(chordAt(t));
+            const ar = arcAt(p, t - epoch, isLive, durationSec);
+            const iv = cn[Math.floor(rng() * cn.length)] + (rng() < 0.7 ? 12 : 24);
+            const auxVel = (0.55 + rng() * 0.30) * ar.g;
+            triggerNote(t + rng() * 0.25, p.aux, p.rootMidi + iv, auxVel, auxBus);
+          }
         }
       }
 
       // Breathing call-and-response melodic motifs (never flat random pings!)
-      if (melodicInsts.length > 0) {
+      if (melodicInsts.length > 0 && p.leadVol > 0) {
         let t = startTime;
         while (t < endTime) {
-          if (rng() < p.silenceProb * 0.85) {
+          const ar = arcAt(p, t - epoch, isLive, durationSec);
+          const bpmHere = p.bpm * ar.b;
+          const beatSec = 60 / bpmHere;
+          const stepSec = beatSec * 2.2;
+          const effSilence = clamp(p.silenceProb + ar.s, 0.06, 0.96);
+          if (rng() < effSilence * 0.88) {
             t += stepSec * (1.2 + rng() * 1.4); // Wu-wei silence breath
             continue;
           }
-          const deg = getChordDegree(t);
+          const deg = chordAt(t);
           const cn = chordNotesFor(deg);
           const inst = melodicInsts[Math.floor(rng() * melodicInsts.length)];
-          const phraseLen = rng() < 0.55 ? 2 : 3;
+          const maxPhrase = p.density >= 80 ? 4 : (p.density >= 50 ? 3 : 2);
+          const phraseLen = Math.max(1, maxPhrase - (rng() < 0.45 ? 1 : 0));
           const baseOct = rng() < 0.58 ? 0 : 12;
           const direction = rng() < 0.5 ? 1 : -1;
           let noteIdx = Math.floor(rng() * cn.length);
 
-          // Gentle low anchor bass note on 40% of phrases
+          // Gentle low anchor bass note on ~40% of phrases
           if (rng() < 0.42 && melodicInsts.includes('felt_piano')) {
-            triggerNote(t, 'felt_piano', p.rootMidi + cn[0] - 12, 0.62);
+            triggerNote(t, 'felt_piano', p.rootMidi + cn[0] - 12, 0.62 * ar.g, leadBus);
           }
 
           for (let k = 0; k < phraseLen; k++) {
             const nt = t + k * (beatSec * (1.05 + rng() * 0.45));
             if (nt >= endTime) break;
-            const iv = cn[(noteIdx + cn.length * 4) % cn.length];
-            const vel = k === 0 ? 0.92 : (0.68 + rng() * 0.24);
-            triggerNote(nt, inst, p.rootMidi + iv + baseOct + (k === phraseLen - 1 && direction > 0 ? 0 : 0), vel);
+            const iv = cn[((noteIdx % cn.length) + cn.length) % cn.length];
+            const vel = (k === 0 ? 0.92 : (0.68 + rng() * 0.24)) * ar.g;
+            triggerNote(nt, inst, p.rootMidi + iv + baseOct, vel, leadBus);
             noteIdx += direction;
           }
 
-          // Soft echo answer on 35% of phrases
+          // Soft echo answer on ~35% of phrases
           if (rng() < 0.35 && t + phraseLen * beatSec + 1.8 < endTime) {
-            const echoIv = cn[(noteIdx + cn.length * 4) % cn.length];
-            triggerNote(t + phraseLen * beatSec * 1.25 + 1.2, inst, p.rootMidi + echoIv + 12, 0.48);
+            const echoIv = cn[((noteIdx % cn.length) + cn.length) % cn.length];
+            triggerNote(t + phraseLen * beatSec * 1.25 + 1.2, inst, p.rootMidi + echoIv + 12, 0.48 * ar.g, leadBus);
           }
 
-          t += stepSec * (phraseLen + 1.1 + rng() * 1.2);
+          t += stepSec * (phraseLen + 1.15 + rng() * 1.2);
         }
       }
     }
@@ -1132,6 +1698,21 @@ input[type="range"]::-webkit-slider-thumb {
       setVolume: (v) => {
         try {
           master.gain.setTargetAtTime(Math.max(0.0001, v), ctx.currentTime, 0.06);
+        } catch {}
+      },
+      setLayer: (name, v) => {
+        const bus = { lead: leadBus, aux: auxBus, drone: droneBus, nature: natureBus }[name];
+        if (bus) {
+          try { bus.gain.setTargetAtTime(layerGain(v), ctx.currentTime, 0.08); } catch {}
+        }
+      },
+      setWet: (v) => {
+        try { wet.gain.setTargetAtTime(Math.max(0, v), ctx.currentTime, 0.08); } catch {}
+      },
+      setAir: (on) => {
+        try {
+          airOn.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, 0.03);
+          airOff.gain.setTargetAtTime(on ? 0 : 1, ctx.currentTime, 0.03);
         } catch {}
       },
       stopAll: () => {
@@ -1231,24 +1812,51 @@ input[type="range"]::-webkit-slider-thumb {
   const todayBtn = document.getElementById('todayBtn');
   const notice = document.getElementById('notice');
 
+  // v3 세부 조율 elements
+  const rootSel = document.getElementById('rootSel');
+  const modeSel = document.getElementById('modeSel');
+  const arcSel = document.getElementById('arcSel');
+  const auxSel = document.getElementById('auxSel');
+  const bpmAuto = document.getElementById('bpmAuto');
+  const bpmRange = document.getElementById('bpmRange');
+  const densityRange = document.getElementById('densityRange');
+  const mixLead = document.getElementById('mixLead');
+  const mixAux = document.getElementById('mixAux');
+  const mixDrone = document.getElementById('mixDrone');
+  const mixNature = document.getElementById('mixNature');
+  const reverbAuto = document.getElementById('reverbAuto');
+  const reverbRange = document.getElementById('reverbRange');
+  const toneAuto = document.getElementById('toneAuto');
+  const toneRange = document.getElementById('toneRange');
+  const seedInput = document.getElementById('seedInput');
+  const reseedBtn = document.getElementById('reseedBtn');
+  const airChk = document.getElementById('airChk');
+
+  let noticeTimer = null;
+  function noticeFlash(text, ms = 2800) {
+    notice.textContent = text;
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => { if (notice.textContent === text) notice.textContent = ''; }, ms);
+  }
+
   function syncUI() {
     const p = currentParams();
     seasonSel.value = p.seasonKey;
     monthSel.value = String(p.month);
     weekSel.value = String(p.week);
     tempRange.value = String(p.temp);
-    volRange.value = String(Math.round(p.volume * 100));
+    volRange.value = String(p.volumePct);
     humidRange.value = String(p.humid);
     windRange.value = String(p.wind);
     durRange.value = String(p.duration);
 
-    document.getElementById('volVal').textContent = `${Math.round(p.volume * 100)}%`;
+    document.getElementById('volVal').textContent = `${p.volumePct}%`;
     document.getElementById('tempVal').textContent = `${p.temp}℃`;
     document.getElementById('humidVal').textContent = `${p.humid}%`;
     document.getElementById('windVal').textContent = `${p.wind} km/h`;
     document.getElementById('durVal').textContent = fmtDur(p.duration);
     document.getElementById('exportLabel').textContent = `${fmtDur(p.duration)} WAV 저장`;
-    document.getElementById('seasonDesc').textContent = `${p.season.name} · ${p.season.mode}`;
+    document.getElementById('seasonDesc').textContent = `${p.season.name} · ${p.modeLabel}`;
     document.getElementById('dayVoiceDesc').textContent = p.day.voice;
     document.getElementById('vesselSub').textContent = `${p.day.label}(${p.day.el}) · ${p.weather.label} ${p.temp}℃`;
     tuningBtn.textContent = `${p.tuning} Hz`;
@@ -1262,11 +1870,53 @@ input[type="range"]::-webkit-slider-thumb {
     weatherGrid.querySelectorAll('.pill').forEach(b => b.classList.toggle('selected', b.dataset.id === p.weather.id));
     instGrid.querySelectorAll('.pill').forEach(b => b.classList.toggle('selected', getVal('inst_' + b.dataset.id) === '1'));
 
+    // v3 세부 조율 컨트롤
+    rootSel.value = p.rootKey;
+    modeSel.value = p.modeKey;
+    arcSel.value = p.arc;
+    auxSel.value = p.aux;
+
+    bpmAuto.checked = p.bpmAuto;
+    bpmRange.value = String(p.bpmAuto ? clamp(p.autoBpm, 34, 64) : p.bpmManual);
+    bpmRange.disabled = p.bpmAuto;
+    document.getElementById('bpmVal').textContent = p.bpmAuto ? `${p.bpm} BPM · 자동` : `${p.bpm} BPM`;
+
+    densityRange.value = String(p.density);
+    document.getElementById('densityVal').textContent = `${p.density}%`;
+
+    mixLead.value = String(Math.round(p.leadVol * 100));
+    mixAux.value = String(Math.round(p.auxVol * 100));
+    mixDrone.value = String(Math.round(p.droneVol * 100));
+    mixNature.value = String(Math.round(p.natureVol * 100));
+    document.getElementById('mixLeadVal').textContent = `${Math.round(p.leadVol * 100)}%`;
+    document.getElementById('mixAuxVal').textContent = `${Math.round(p.auxVol * 100)}%`;
+    document.getElementById('mixDroneVal').textContent = `${Math.round(p.droneVol * 100)}%`;
+    document.getElementById('mixNatureVal').textContent = `${Math.round(p.natureVol * 100)}%`;
+
+    reverbAuto.checked = p.reverbAuto;
+    reverbRange.value = String(p.reverbPct);
+    reverbRange.disabled = p.reverbAuto;
+    document.getElementById('reverbVal').textContent = p.reverbAuto ? `자동 ${p.reverbPct}%` : `${p.reverbManual}%`;
+
+    toneAuto.checked = p.toneAuto;
+    toneRange.value = String(p.tonePct);
+    toneRange.disabled = p.toneAuto;
+    document.getElementById('toneVal').textContent = p.toneAuto
+      ? `자동 ${p.cutoffHz.toLocaleString()} Hz`
+      : `${p.cutoffHz.toLocaleString()} Hz`;
+
+    if (document.activeElement !== seedInput) seedInput.value = String(p.seed);
+    airChk.checked = p.masterAir;
+
     document.getElementById('readout').innerHTML = `
-      <div class="ro-item"><span>기준 음정 / 음계</span><strong>${p.rootName} · ${p.season.mode} (${p.tuning}Hz)</strong></div>
-      <div class="ro-item"><span>호흡 템포</span><strong>${p.bpm} BPM</strong></div>
-      <div class="ro-item"><span>여백(무위) 확률</span><strong>${Math.round(p.silenceProb * 100)}% 쉼표 우선</strong></div>
-      <div class="ro-item"><span>습도 잔향 / 밝기</span><strong>${p.reverbSec}초 · ${p.cutoffHz} Hz</strong></div>
+      <div class="ro-item"><span>기준 음정 / 음계</span><strong>${p.rootName} · ${p.modeLabel}${p.modeKey === 'auto' ? ' · 자동' : ''} (${p.tuning}Hz)</strong></div>
+      <div class="ro-item"><span>호흡 템포</span><strong>${p.bpm} BPM${p.bpmAuto ? ' · 온도 자동' : ' · 직접'}</strong></div>
+      <div class="ro-item"><span>여백 밀도 / 쉼표 확률</span><strong>${p.density}% · ${Math.round(p.silenceProb * 100)}%</strong></div>
+      <div class="ro-item"><span>곡 흐름</span><strong>${ARCS[p.arc].label}</strong></div>
+      <div class="ro-item"><span>잔향 / 밝기</span><strong>${p.reverbSec}초 · 깊이 ${p.reverbPct}% · ${Math.round(p.cutoffHz)} Hz</strong></div>
+      <div class="ro-item"><span>3층 편곡 믹서</span><strong>주 ${Math.round(p.leadVol * 100)} · 공명 ${Math.round(p.auxVol * 100)} · 드론 ${Math.round(p.droneVol * 100)} · 자연 ${Math.round(p.natureVol * 100)}%</strong></div>
+      <div class="ro-item"><span>씨앗 (Seed)</span><strong>${p.seed}${p.seedCustom ? ' · 직접' : ' · 자동'}</strong></div>
+      <div class="ro-item"><span>공기감 마스터</span><strong>${p.masterAir ? 'ON · 150 +1.3 / 320 −0.8 / 10.5k +1.8 dB' : 'OFF'}</strong></div>
     `;
   }
 
@@ -1296,8 +1946,97 @@ input[type="range"]::-webkit-slider-thumb {
     Object.entries(DEFAULTS).forEach(([k, v]) => setVal(k, v));
     syncUI();
     restartIfPlaying();
-    notice.textContent = '오늘 동지(2026-12-22 · 화 · 불 · 1℃ · 71% · 8km/h) 값으로 맞췄어요.';
-    setTimeout(() => { if (notice.textContent.includes('동지')) notice.textContent = ''; }, 3000);
+    noticeFlash('오늘 동지(2026-12-22 · 화 · 불 · 1℃ · 71% · 8km/h) 값으로 맞췄어요.', 3000);
+  });
+
+  // ── v3 세부 조율 이벤트 ─────────────────────────────────────
+  rootSel.addEventListener('change', () => { setVal('root', rootSel.value); syncUI(); restartIfPlaying(); });
+  modeSel.addEventListener('change', () => { setVal('mode', modeSel.value); syncUI(); restartIfPlaying(); });
+  arcSel.addEventListener('change', () => { setVal('arc', arcSel.value); syncUI(); restartIfPlaying(); });
+  auxSel.addEventListener('change', () => { setVal('aux', auxSel.value); syncUI(); restartIfPlaying(); });
+
+  bpmAuto.addEventListener('change', () => {
+    const autoValue = currentParams().autoBpm;
+    const on = bpmAuto.checked;
+    setVal('bpmAuto', on ? '1' : '0');
+    if (!on) setVal('bpm', String(Math.round(clamp(autoValue, 34, 64))));
+    syncUI();
+    restartIfPlaying();
+  });
+  bpmRange.addEventListener('input', () => { setVal('bpm', bpmRange.value); syncUI(); });
+  bpmRange.addEventListener('change', () => restartIfPlaying());
+
+  densityRange.addEventListener('input', () => { setVal('density', densityRange.value); syncUI(); });
+  densityRange.addEventListener('change', () => restartIfPlaying());
+
+  function bindMixer(slider, key, layer, labelId) {
+    slider.addEventListener('input', () => {
+      setVal(key, slider.value);
+      document.getElementById(labelId).textContent = `${slider.value}%`;
+      if (liveEngine && liveEngine.setLayer) {
+        liveEngine.setLayer(layer, parseInt(slider.value, 10) / 100);
+      }
+      syncUI();
+    });
+  }
+  bindMixer(mixLead, 'volLead', 'lead', 'mixLeadVal');
+  bindMixer(mixAux, 'volAux', 'aux', 'mixAuxVal');
+  bindMixer(mixDrone, 'volDrone', 'drone', 'mixDroneVal');
+  bindMixer(mixNature, 'volNature', 'nature', 'mixNatureVal');
+
+  reverbAuto.addEventListener('change', () => {
+    const before = currentParams();
+    const on = reverbAuto.checked;
+    setVal('reverbAuto', on ? '1' : '0');
+    if (!on) setVal('reverb', String(before.reverbAuto ? before.autoReverbPct : before.reverbManual));
+    const p = currentParams();
+    syncUI();
+    if (liveEngine && liveEngine.setWet) liveEngine.setWet(p.wetLevel);
+  });
+  reverbRange.addEventListener('input', () => {
+    setVal('reverb', reverbRange.value);
+    syncUI();
+    const p = currentParams();
+    if (liveEngine && liveEngine.setWet) liveEngine.setWet(p.wetLevel);
+  });
+  reverbRange.addEventListener('change', () => restartIfPlaying());
+
+  toneAuto.addEventListener('change', () => {
+    const before = currentParams();
+    const on = toneAuto.checked;
+    setVal('toneAuto', on ? '1' : '0');
+    if (!on) setVal('tone', String(before.toneAuto ? before.tonePct : before.toneManual));
+    syncUI();
+    restartIfPlaying();
+  });
+  toneRange.addEventListener('input', () => { setVal('tone', toneRange.value); syncUI(); });
+  toneRange.addEventListener('change', () => restartIfPlaying());
+
+  seedInput.addEventListener('change', () => {
+    const raw = seedInput.value.trim();
+    if (raw === '') {
+      setVal('seed', '');
+    } else {
+      const n = Math.floor(Number(raw));
+      if (Number.isFinite(n) && n >= 1 && n <= 999999999) setVal('seed', String(n));
+    }
+    syncUI();
+    seedInput.value = String(currentParams().seed);
+    restartIfPlaying();
+    noticeFlash(`씨앗 ${currentParams().seed} — 같은 설정이면 이 멜로디가 다시 피어나요.`, 3200);
+  });
+  reseedBtn.addEventListener('click', () => {
+    const n = Math.floor(100000 + Math.random() * 900000);
+    setVal('seed', String(n));
+    syncUI();
+    restartIfPlaying();
+    noticeFlash(`새 씨앗 ${n} — 다시 빚었어요.`, 2800);
+  });
+
+  airChk.addEventListener('change', () => {
+    setVal('masterAir', airChk.checked ? '1' : '0');
+    if (liveEngine && liveEngine.setAir) liveEngine.setAir(airChk.checked);
+    syncUI();
   });
 
   // Live Audio Engine
@@ -1331,9 +2070,8 @@ input[type="range"]::-webkit-slider-thumb {
     try {
       if (liveCtx.state === 'suspended') await liveCtx.resume();
     } catch {}
-    const seed = p.month * 1000 + p.week * 100 + p.temp + p.humid + p.wind;
-    const rng = mulberry32(seed);
-    liveEngine = buildSoundscape(liveCtx, liveCtx.destination, p, 0, rng);
+    const rng = mulberry32(p.seed);
+    liveEngine = buildSoundscape(liveCtx, liveCtx.destination, p, 0, rng, true);
     let cursor = liveCtx.currentTime + 0.05;
     liveEngine.scheduleSpan(cursor, cursor + 16);
     cursor += 16;
@@ -1383,15 +2121,14 @@ input[type="range"]::-webkit-slider-thumb {
       notice.textContent = `${fmtDur(p.duration)} 무보컬 WAV(${sr / 1000}kHz)를 빚는 중이에요…`;
       try {
         const offCtx = new OfflineCtx(2, sr * p.duration, sr);
-        const seed = p.month * 1000 + p.week * 100 + p.temp + p.humid + p.wind;
-        const eng = buildSoundscape(offCtx, offCtx.destination, p, p.duration, mulberry32(seed));
+        const eng = buildSoundscape(offCtx, offCtx.destination, p, p.duration, mulberry32(p.seed), false);
         eng.scheduleSpan(0.1, p.duration - 2);
         const rendered = await offCtx.startRendering();
         const blob = encodeWav(rendered);
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `무용함의멜로디_${p.month}월${p.week}주_${p.day.label}_${p.day.el}_${p.temp}도.wav`;
+        a.download = `무용함의멜로디_${p.month}월${p.week}주_${p.day.label}_${p.day.el}_${p.temp}도_${p.rootName}_${p.seed}.wav`;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -1406,15 +2143,19 @@ input[type="range"]::-webkit-slider-thumb {
       }
     }
     exportBtn.disabled = false;
+    return saved;
   });
 
   syncUI();
+  console.info && console.info(`무용함의 멜로디 ${APP_VERSION} ready`);
 })();
 </script>
 <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+        reg.update().catch(() => {});
+      }).catch(() => {});
     });
   }
 </script>
