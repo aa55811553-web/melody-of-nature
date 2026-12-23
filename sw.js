@@ -51,8 +51,10 @@ const V7_ASSETS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      // cache: 'reload' — skip the browser's HTTP cache so installed phones get the new v7 bundle at once
-      .then((cache) => cache.addAll(CORE_ASSETS.map((url) => new Request(url, { cache: 'reload' }))))
+      // cache: 'reload' — skip the browser's HTTP cache so installed phones get the new bundle at once
+      // v7.1 수정: addAll은 undefined를 돌려주므로 cache를 다음 단계로 넘긴다
+      //            (v7은 이 자리에서 cache.add가 TypeError를 내 설치가 실패했다)
+      .then((cache) => cache.addAll(CORE_ASSETS.map((url) => new Request(url, { cache: 'reload' }))).then(() => cache))
       // v7 에셋은 개별 캐시 — 하나가 실패해도 서비스워커 설치는 계속된다 (페이지는 v6.2 자동 폴백)
       .then((cache) => Promise.all(V7_ASSETS.map((url) =>
         cache.add(new Request(url, { cache: 'reload' })).catch(() => {})
