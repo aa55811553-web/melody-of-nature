@@ -21,7 +21,8 @@
 <meta property="og:description" content="Turn on Nāda. Tune into Nature. — 자연의 소리를 켜고, 내면의 울림을 깨우다.">
 
 <!--
-  나다온 — v7.2 (2026-12-24) · 『무용함의 멜로디』에서 이어지는 이름 — 노자의 무위·무용함(無用之用), 스스로 그러함(自然)의 소리.
+  나다온 — v7.3 (2026-12-24) · 『무용함의 멜로디』에서 이어지는 이름 — 노자의 무위·무용함(無用之用), 스스로 그러함(自然)의 소리.
+  v7.3: 첫 화면 헤더 왼쪽에 최종 로고 마크(딥 포레스트 그린 + 샴페인 금빛 음파 · 128px WebP 인라인 data URI · 56px/모바일 48px 라운드) 삽입 — 텍스트만 있던 헤더에 브랜드 아이콘을 얹음. v7 엔진·음원·저장값(mol_*)은 그대로.
   v7.2: 최종 앱 아이콘(딥 포레스트 그린 + 샴페인 금빛 음파)과 두 줄 슬로건 — "Turn on Nāda. Tune into Nature." / "자연의 소리를 켜고, 내면의 울림을 깨우다." — v7 엔진·음원·저장값(mol_*)은 그대로.
   v7.1: 이름·헤더·매니페스트·WAV 파일명을 나다온(NADAON)으로 새김 — v7 엔진·음원·저장값(mol_*)은 그대로.
   v7 (2026-12-23): 실제 녹음 샘플(CC0) + 실제 공간 IR(CC BY 4.0 OpenAIR) 하이브리드 엔진 · v6.2 물리 합성 엔진 100% 보존 + 자동 폴백
@@ -108,10 +109,34 @@ body {
 /* Header */
 .top {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
   padding-top: 6px;
+}
+
+.brand {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* v7.3 — 최종 로고 마크(딥 포레스트 그린 + 샴페인 금빛 음파): 128px WebP 인라인 data URI */
+.brand-mark {
+  flex: 0 0 auto;
+  display: block;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  object-fit: cover;
+  background: #123324;
+  box-shadow: 0 4px 12px rgba(20, 38, 28, 0.16);
+}
+
+.brand-text {
+  min-width: 0;
 }
 
 .brand-name {
@@ -170,6 +195,13 @@ body {
   line-height: 1.5;
   color: var(--muted);
   letter-spacing: -0.01em;
+}
+
+@media (max-width: 520px) {
+  .top { gap: 10px; }
+  .brand { gap: 11px; }
+  .brand-mark { width: 48px; height: 48px; }
+  .tuning-pill { padding: 0 11px; }
 }
 
 .tuning-pill {
@@ -869,13 +901,16 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
 <div class="wrap">
   <header class="top">
     <div class="brand">
-      <div class="brand-name">
-        <h1>나다온</h1>
-        <span class="brand-latin" lang="en">NADAON</span>
+      <img class="brand-mark" src="data:image/webp;base64,UklGRoIMAABXRUJQVlA4IHYMAACwOQCdASqAAIAAPikQh0IhoQuGAnIMAUJYgC+RiJa3qPml4QHS/jfoikRetfxv+j/MT/I9pn8/f6L3Bv10/UPrf+Yf9bf2J93f+vf7X+8e8n/KeoB/bP8Z6y/+g9ij0Df41/gP//66X7i/CT+2H7M+0P/6dQZlyeH8FN7KfuJmgXvn5N/mBrC/8n/sX5D/mLnK3y3/Eflj/hOebuVP9P+UvPVUAPzT/zPsr+ND/K/yn5c+3T8j/xf+4/uP+E/7f+H+wT+O/zn/K/3L93/7x/9fqV9nPoufqoe81xKkKwNhfyr+rNQle6esiE/9+WUEs2qGsz4IsCz8gutH/CEd9KNbsb9nB7d2WDa20pI9w5r9h04mcfOBMUHtjdPVhH4ewhRWqJx5/JDRYdBT92dU33cXxpArXvzlhVatHc/xOY5f/FZiGmNdxswuN8HueEZ7Q70n3JT9E64TcPpR6pkQ4xPFFbl0t0EcKX9qScc4t4EkIzfhyeu9jHoHAwWjc70EDsUMFMJVSEsCi2sb9/oiyVcCLSnHYZuX54hpZcReAr9X7UQ6HA3pyFMmweYvJn2J2Z9lhh+nkC6yXiHHaR1FyA31LwKU7aONYqYVV5tGoFRK6iyhb0WXAAD++qe7icRZRPbbiCZd/7pP/+7p//26fwJfMrpia9U5OafqFBtJc+MeHbOd5XaRRj11tOEMKLlcIzwwrOobei6UDFPw02dGrmQLIVxyDFGYdRxqh3oBi2pAEprMBsAOEKtmg/ZNCE6naFoYHNqwLu5lc1B44aoVMkMMcUuY4AL+RW/dh72TG094mHHFHhvBoCau4BI3pN5vU3OA/yVlrI0Ph3olfsQshbuGlKwj9OlJWOp9crqPDWGBRzq/5YW4HPe73duE9LgIW/vtpwWnq3Az6HCKLHMUmg+vaNhtYKlbu7Ll2kOr03jOULThBNGxA62CcqCDKN6HxD9rMuDY3Zy6rSYuoHwfsHsl3H07HsgSgmDRPlt0cXczEpMQyMyxUblA+5BYbgvlArn3uykUuI9P1IQoYzL7TW1W94th5z0SmB6IabniwBQ0hdKlPvprUlFhtSQnPaGvh/BQ+jAL5fBmBWw8PvjfH4NpKKAarPz/1taLdl1ja+zPrW0vuDzE+gVNlhBGzlE0iiqSWKgwHNsEx/j6HT/SBN8noW4ubgk4uA5VOplm2rJC1HD12fUn2g70m0LHDBWFYIN9zHGyWIhX3TZCZoRl2xZccKKPQKjXUcSB6r8QgVHEnok8QKqI1ZIupkod99gy+6ZTypIH0MbL4W4uElrrcD3ag5tk9wZ4NTkPf6C7EGtbTh4i+8ayvSKv3vc3zBgwhh80/7ip7eCjJrYnkjPWgP39eIExbZpwt+UxcQaOoxCZj7hSsDOTiwv1qZdWV/z53i4B8toEqMi8ggw05IcNtxHUKj8WA6pxV4S0dWIshemhhJQeax6emHOXzvoyZ+tqxLENqpyCbktMMtSSgTnterah/YJnh3469S2BQb5+QED1fgHkOVZA+j3dr94Todlbz4ELtzNJ10uOjf/lxXP475cx1E+iqR53WLZDRZDXm2ix5rmmC0XepVf/8GX/jgUa6o6pwzpb/5IcqNRXavrqHt8O6Tm3/L7xIqoFlHiZWqdsrmrFM+/uOEa0SSYcXPNeGREVjPIz1PoB+1D3ILntXz7Q8MChAnFTMX2UjkrcVVxy0+YCFQz21yq7BYCU/FlLNTj8tSvj2Uy1FhCLDI6vorZg9areIiONX2vGtQvt5bRa/iw7ulsACAI53kgw/ftDrIzX7VKtWRp/7w1DPVFRUCBJVW81+rYej7onk/CN5pVEU0nl9FMuYghe6FD+J3BL1pW4D36i+PdIRbg38ULB+FlX46f6rxVqmQM4riSgm+YZgvMZhfBofGj5t/dc23TA6zQ0NW4myl1QYxJsLv89PZHzoc2y85tqzdZ7R3GYarj7NycaEu/PZ8idXUVtT2ekt93/4qgeTO3H8QwwLH/0dUGoRnn5G41mhuCqhgqu5BGQUoCKFEgdotQ10zH9+dU34uWi/rRRob4hx/rCB5XVmErs+5zG5VY0dqkZjV7N8wOyyDFZFXD5Iyq1ueI7fklt0iMCbPnW5wO6GoEyODNW7G91Yy589fh25AJhUzfhDnF1eufqp5xBiw8+xUfvwb/wZjpIOE06ITlqPagntGHQYIErR2vAUjJWjDKR5Iaw7XMlgR1hA/ha7LDJ3Zm4tfmHmow1ue5Z580mhHNyvf5iTLD/5XH/jTt/xbxVvQy42M3V5+eTYmuH4XKhn7tYVykvK8Kqqh1frKHu/3MngUcVd8KDlqmJ6TRkkP0f7r9RNOXjbyxAGPckNDY7bUWxoWUZ9AvGltUhdu8iDIlkr8YgcguIbysyHtvU0pnEzix3biXwB0DrGBSSfBr0JoFyQGbyEcJJSUFVve41St3TfZb3ezXpZD5UXl0zlRI9bRupMuhNKhroqpHyAmDzgcJqbEGWZu99X8mQJbzrc97eskro9uwh9rqBvPMOsI9D5gb2+rlRviImk3Z9yDZN1Q9n94IM0tus17tujVcxonuWs2WyrDb3d8uycWasLNXO4cZGjBmALBXbjtW9ApQKteptMZC79n75OUZ5JPSHNnkGLeZlNf0E46MkAhIJb/KEAmIwqQhdXLJM6mX5m2rPowIKqdGBp3922eDem6ojI1RegH5tHGbAPjDRnmxHAhfAOJsYaeVUghVRKW4RESx5F8+rQIoCKzoQIkSCkTnRCauZHcxdAtqbl0KpwQV8au7VDq/5udhrOjvt0Qc+8rf/UfT1MoRkekemw/tJB5+ic/m/GzMdC2kJYnSWnDwZ6WJfKGlmLhZ0UBDEm494zeFHWGc2PmLzwaV8HVikbi+cipqxpKbMEkc2WnTCED02rgi+kX7t4bpCDocrO+zcmNBKaloHs8LLlkF5cGkwyGYINPJbx8rxGTsQ2+eDwRKr9A3W/J9dY6YkD36zPkGlEG2RP/JeCfYvWrjg55rzSUMCGYbUpdDKzGBGMt+JtIuDxqPYmpsA5r6h9j2bjDE+6crAF0IFBI1aZM/pNjWG0ivESVz/EH8sq34SyC5/v+W0d+/oxKtblourAZcAZ4IqdOdtr6Gj2HXkcfwFRoqhu2+4Dwt7Qj1ML0YDXn6B6q6+HywoUBjl+5aTHu0vYTherBRhAhf6RAX5m4UwChOSAg2K0oIQLmIDct5ZX/+SLbDa6Wblj5xVSPYAxGIdJor0kF8cuTMuTPw7RQT40k7v/FUrs43Hzxh8KD3i/l+8XcpqLiv8zJXwC5HoqwwWd9DZrMJO9bPxBroCrrffF5evysFkJaNinzf16E5VL+2WrmVvW1oK5Z+O8aUrPQ+Vtrcmjzgq8JBKDLgOHeK5ybBqK+o/15Oiu40bO/cP/H/nPGWEm8xnoGtdv76OV8DOgIPUd7VnojMN+iwyZmd7z6n2JYYntnuz18AXylKPWPb+gNupsu7NSE1E6f5yTEX9mpa+IAALNiAdomE9MeuQAvo6IvrN8p6BgYl2wt7Hb8uiHeZ06+pFuyhTrEhSWiyY+Goholfl99I9MXOkN5IeR5oBkAhqR+kgbUxcRu14AM1vSifPPtGe9NMsindoPX1Um/Og79iJ3aNavHQTWvcrOTOIRi/qwBxvX9/vKIP9vbjFeR1xj8InZ128o2FNCEOtfxcLd+bGtBUJ4vqZFXNM5QXIzbTRSNiHXVd+8cTecfBnQXTfhr8H7kHH41IrlIUWVfMdNS2N58qUZdFBO56sUpHX3Ctr9T0s7DOLB2JtomGeEEwEqpp1f/sd64loF4sC5ZmxcT/oXvUgMchSibLyKRSLVT0wzOSgOritt9qd0b+K+j0MUDXyJJ0i/3/hrGbI4IDKSCInx25iyJ4VP5Hd608gIc148eAYvsDBKGopLZOAW5zJgOjt35KBr9jUpi8znLSSR/3X3hQDVBVWnyCgHjWZHioRr6Q2uhlBhYRdPXyGYpiCPxrYcPbKLB/rD/efa9Cqd6jwY+5vpq1pU22c5nPA2tOSgPVhEKz8rKLo9EXRnWQuCC96atWi/XpKyiEX/vFc5R+Km8h+Cmknk5grlH8Ar/KEGp67KE0Ge4zFzXnMAlsOZczQRQzX8sKWhwfxUqgbSHgb0ac1Ry7buUcOMOJmJqXv8ATisUaWdyht88yFzK7rLACcW1uq3sAyEfugAvaELOf8sn4oNaAkz05FBUbJcc6aMSKbM3TvFmH0y4JFQAAA" alt="" aria-hidden="true" width="56" height="56" decoding="async">
+      <div class="brand-text">
+        <div class="brand-name">
+          <h1>나다온</h1>
+          <span class="brand-latin" lang="en">NADAON</span>
+        </div>
+        <p class="brand-slogan" lang="en">Turn on Nāda. Tune into Nature.</p>
+        <p class="brand-slogan-ko">자연의 소리를 켜고, 내면의 울림을 깨우다.</p>
+        <p class="brand-sub">무용함의 멜로디 · 스스로 그러함, 자연의 소리가 노래하는 무보컬 명상 악기</p>
       </div>
-      <p class="brand-slogan" lang="en">Turn on Nāda. Tune into Nature.</p>
-      <p class="brand-slogan-ko">자연의 소리를 켜고, 내면의 울림을 깨우다.</p>
-      <p class="brand-sub">무용함의 멜로디 · 스스로 그러함, 자연의 소리가 노래하는 무보컬 명상 악기</p>
     </div>
     <button type="button" class="tuning-pill" id="tuningBtn">432 Hz</button>
   </header>
