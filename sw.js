@@ -1,8 +1,10 @@
-/* 무용함의 멜로디 — offline cache service worker (v7 · network-first + assets cache) */
-/* v7 — 실제 샘플+IR 에셋(assets/) 프리캐시 · assets 요청은 cache-first(오프라인 즉시 재생),
+/* 나다온 NADAON — 나다를 켜다 · offline cache service worker (v7.1 · network-first + assets cache) */
+/* v7.1 — 『무용함의 멜로디』 → 나다온(NADAON) 리브랜딩: 캐시 이름만 nadaon-v7.1로 올려
+   설치된 폰 PWA가 새 index.html·manifest를 받게 한다 (index·assets·저장값은 v7 그대로).
+   v7 — 실제 샘플+IR 에셋(assets/) 프리캐시 · assets 요청은 cache-first(오프라인 즉시 재생),
    index.html·네비게이션 등 나머지 동일 출처 GET은 network-first:
    온라인이면 항상 최신 버전을 받아 캐시를 갱신(HTTP 캐시도 건너뜀), 오프라인일 때만 캐시로 폴백. */
-const CACHE_NAME = 'melody-of-nature-v7';
+const CACHE_NAME = 'nadaon-v7.1';
 const CORE_ASSETS = [
   './',
   './index.html',

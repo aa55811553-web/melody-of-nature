@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="app-version" content="v7">
-<title>무용함의 멜로디</title>
+<title>나다온 · NADAON</title>
+<meta name="application-name" content="나다온">
 <meta name="theme-color" content="#181814">
 <meta name="color-scheme" content="dark light">
 <link rel="manifest" href="manifest.webmanifest">
@@ -13,12 +14,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="무용함의 멜로디">
-<meta name="description" content="스스로 그러함 · 자연 보컬 명상 악기">
+<meta name="apple-mobile-web-app-title" content="나다온">
+<meta name="description" content="나다를 켜다 · 자연·날씨·요일의 결에서 스스로 피어나는 소리 · NADAON">
 
 <!--
-  무용함의 멜로디 — v7 (2026-12-23)
-  실제 녹음 샘플(CC0) + 실제 공간 IR(CC BY 4.0 OpenAIR) 하이브리드 엔진 · v6.2 물리 합성 엔진 100% 보존 + 자동 폴백
+  나다온 — v7.1 (2026-12-24) · 『무용함의 멜로디』에서 이어지는 이름 — 노자의 무위·무용함(無用之用), 스스로 그러함(自然)의 소리.
+  v7.1: 이름·헤더·매니페스트·WAV 파일명을 나다온(NADAON)으로 새김 — v7 엔진·음원·저장값(mol_*)은 그대로.
+  v7 (2026-12-23): 실제 녹음 샘플(CC0) + 실제 공간 IR(CC BY 4.0 OpenAIR) 하이브리드 엔진 · v6.2 물리 합성 엔진 100% 보존 + 자동 폴백
   v7: 음질 엔진 토글(실제 샘플+IR ↔ 순수 코드 v6.2) · 공간 잔향 3종(목조 다실·산사 홀·동굴 석실) · 실제 피아노/하프/대금/싱잉볼 샘플 피치 시프트 · 실제 자연음 루프(물·불·바람·풀벌레·새소리·비) · 에셋 로딩 실패/오프라인 시 v6.2 자동 폴백 · 출처: assets/CREDITS.md
   v6.2: 공통 바람(commonWind 핑크 노이즈 베드) 완전 제거 — 바람 8·26·30km/h에서도 gain 0 · 노드 0. 바닥 베이스 4종 보이스 게인 v6.1 대비 +9dB(×2.8 · v6 대비 +3dB)로 보강 · 재생 중 전환 0.25s 크로스페이드
   v6.1: 공통 바닥 베이스 4종(비움·웜 배음·탄푸라 5도·브라운 대지 · mol_base) + 바람 0km/h에서 공통 바람 완전 무음(0)
@@ -106,17 +108,49 @@ body {
   padding-top: 6px;
 }
 
+.brand-name {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+
 .brand h1 {
   font-family: "Hahmlet", serif;
   font-weight: 500;
-  font-size: clamp(1.55rem, 5vw, 2.05rem);
-  letter-spacing: -0.02em;
+  font-size: clamp(1.85rem, 6vw, 2.35rem);
+  letter-spacing: 0.03em;
+  line-height: 1.1;
   margin: 0;
+}
+
+.brand-latin {
+  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.32em;
+  color: var(--accent);
 }
 
 .brand p {
   margin: 6px 0 0;
   font-size: 0.88rem;
+  color: var(--muted);
+  letter-spacing: -0.01em;
+}
+
+.brand .brand-slogan {
+  margin: 5px 0 0;
+  font-family: "Hahmlet", serif;
+  font-size: clamp(0.98rem, 3.6vw, 1.12rem);
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+
+.brand .brand-sub {
+  margin: 5px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
   color: var(--muted);
   letter-spacing: -0.01em;
 }
@@ -818,8 +852,12 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
 <div class="wrap">
   <header class="top">
     <div class="brand">
-      <h1>무용함의 멜로디</h1>
-      <p>스스로 그러함 · 자연의 소리가 노래하는 무보컬 명상 악기</p>
+      <div class="brand-name">
+        <h1>나다온</h1>
+        <span class="brand-latin" lang="en">NADAON</span>
+      </div>
+      <p class="brand-slogan">나다를 켜다</p>
+      <p class="brand-sub">무용함의 멜로디 · 스스로 그러함, 자연의 소리가 노래하는 무보컬 명상 악기</p>
     </div>
     <button type="button" class="tuning-pill" id="tuningBtn">432 Hz</button>
   </header>
@@ -1111,7 +1149,7 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
   </section>
 
   <div class="foot-link">
-    <a class="prompt-link" href="prompt:무용함의 멜로디 미니앱에서 지금 설정한 조합을 매일 아침 6시 규칙에 반영해 주세요">이 조합을 아침 6시 규칙에 반영하기</a>
+    <a class="prompt-link" href="prompt:나다온 미니앱에서 지금 설정한 조합을 매일 아침 6시 규칙에 반영해 주세요">이 조합을 아침 6시 규칙에 반영하기</a>
   </div>
 </div>
 
@@ -4286,7 +4324,7 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `무용함의멜로디_${p.month}월${p.week}주_${p.day.label}_${p.day.el}_${p.temp}도_${p.rootName}_${p.seed}_${p.usage.label}${(p.engineMode === 'hybrid' && V7.usable) ? '_v7' : ''}.wav`;
+        a.download = `나다온_NADAON_${p.month}월${p.week}주_${p.day.label}_${p.day.el}_${p.temp}도_${p.rootName}_${p.seed}_${p.usage.label}${(p.engineMode === 'hybrid' && V7.usable) ? '_v7' : ''}.wav`;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -4385,7 +4423,7 @@ input[type="range"]:disabled { opacity: 0.38; cursor: default; }
   syncUI();
   // v7 — 에셋 미리 불러오기 (실패해도 조용히 v6.2 자동 폴백 · 콘솔 오류 없음)
   loadV7Assets().then(() => { syncUI(); }).catch(() => { syncUI(); });
-  console.info && console.info(`무용함의 멜로디 ${APP_VERSION} ready`);
+  console.info && console.info(`나다온 NADAON ${APP_VERSION} ready`);
 })();
 </script>
 <script>
