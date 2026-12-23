@@ -1,5 +1,7 @@
-/* 나다온 NADAON — Turn on Nāda. Tune into Nature. · offline cache service worker (v7.3 · network-first + assets cache) */
-/* v7.3 — 헤더 왼쪽 로고 마크(딥 포레스트 그린 + 샴페인 금빛 음파 · 128px WebP 인라인 data URI) 삽입: 캐시 이름만 nadaon-v7.3으로 올려
+/* 나다온 NADAON — Turn on Nāda. Tune into Nature. · offline cache service worker (v7.4 · network-first + assets cache) */
+/* v7.4 — 첫 화면 헤더에 풀 브랜드 카드(512px WebP 인라인 data URI) 적용: 캐시 이름만 nadaon-v7.4로 올려
+   설치된 폰 PWA가 새 index.html을 받게 한다 (코어 목록·에셋 30개·저장값·엔진은 v7 그대로).
+   v7.3 — 헤더 왼쪽 로고 마크(딥 포레스트 그린 + 샴페인 금빛 음파 · 128px WebP 인라인 data URI) 삽입: 캐시 이름만 nadaon-v7.3으로 올려
    설치된 폰 PWA가 새 index.html을 받게 한다 (코어 목록·에셋 30개·저장값·엔진은 v7 그대로).
    v7.2 — 최종 앱 아이콘(딥 포레스트 그린 + 샴페인 금빛 음파)과 두 줄 슬로건 반영: 캐시 이름을 nadaon-v7.2로 올리고
    새 아이콘(apple-touch-icon·favicon-32)을 코어 캐시에 추가 (index·assets·저장값은 v7 그대로).
@@ -8,7 +10,7 @@
    v7 — 실제 샘플+IR 에셋(assets/) 프리캐시 · assets 요청은 cache-first(오프라인 즉시 재생),
    index.html·네비게이션 등 나머지 동일 출처 GET은 network-first:
    온라인이면 항상 최신 버전을 받아 캐시를 갱신(HTTP 캐시도 건너뜀), 오프라인일 때만 캐시로 폴백. */
-const CACHE_NAME = 'nadaon-v7.3';
+const CACHE_NAME = 'nadaon-v7.4';
 const CORE_ASSETS = [
   './',
   './index.html',
